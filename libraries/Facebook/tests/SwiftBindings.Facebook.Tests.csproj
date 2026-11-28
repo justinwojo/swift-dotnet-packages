@@ -120,8 +120,16 @@
     <!-- ObjC companion managed assemblies (mixed bindings only: Core, Share).
          Query each binding via the SDK's public GetSwiftObjCCompanionAssembly
          contract — a build-time <MSBuild> call, not an eval-time import — so no
-         chicken-and-egg. Non-mixed bindings (Login) return nothing. -->
-    <MSBuild Projects="../FBSDKCoreKit/SwiftBindings.Facebook.Core.csproj;../FBSDKLoginKit/SwiftBindings.Facebook.Login.csproj;../FBSDKShareKit/SwiftBindings.Facebook.Share.csproj"
+         chicken-and-egg. Non-mixed bindings (Login) return nothing. Only bindings
+         still ProjectReferenced are asked: a package-mode build (the release
+         consume lane swaps them for PackageReferences) gets the companions from
+         the packages and must not load the binding projects from source. -->
+    <ItemGroup>
+      <_FacebookCompanionProject Include="@(ProjectReference)"
+                                 Condition="'%(Filename)' == 'SwiftBindings.Facebook.Core' or '%(Filename)' == 'SwiftBindings.Facebook.Login' or '%(Filename)' == 'SwiftBindings.Facebook.Share'" />
+    </ItemGroup>
+    <MSBuild Projects="@(_FacebookCompanionProject)"
+             Condition="'@(_FacebookCompanionProject)' != ''"
              Targets="GetSwiftObjCCompanionAssembly"
              Properties="Configuration=$(Configuration)"
              RemoveProperties="TargetFramework;RuntimeIdentifier"
