@@ -12,7 +12,7 @@ dotnet add package SwiftBindings.Apple.MusicUnderstanding
 
 ## Requirements
 
-- **Xcode 27.2, with .NET 10 or .NET 11.** MusicUnderstanding first ships in the Xcode 27 SDKs, so this package carries only the Xcode 27.2 copies: `net10.0-ios27.2` / `net10.0-tvos27.2` and `net11.0-ios27.2` / `net11.0-tvos27.2`. Unlike the other Apple framework packages it has **no** `net10.0-ios26.0` copy: a .NET 10 app on Xcode 26.3 (a bare `net10.0-ios`) cannot restore it and fails with `NU1202` (no compatible copy).
+- **Xcode 27.2 or later with .NET 10, or Xcode 27.2 with .NET 11.** Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)). MusicUnderstanding first ships in the Xcode 27 SDKs, so this package includes only Xcode 27.2 builds (`net10.0-ios27.2`, `net10.0-tvos27.2`, `net11.0-ios27.2`, `net11.0-tvos27.2`). There is no Xcode 26 build, so a .NET 10 app on Xcode 26 cannot restore it (`NU1202`).
 - **Target framework: `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not your app's deployment minimum.
 - **iOS 27.0 / tvOS 27.0 or later at runtime.** Every MusicUnderstanding API is 27.0+, and the generated members carry `[SupportedOSPlatform("ios27.0")]` / `[SupportedOSPlatform("tvos27.0")]`. Set the app's `SupportedOSPlatformVersion` to `27.0`, or guard calls with `OperatingSystem.IsIOSVersionAtLeast(27)`.
 - The app's `Info.plist` needs a `UIApplicationSceneManifest`: the Xcode 27.2 workloads fail an iOS app without one (`MT7199`).

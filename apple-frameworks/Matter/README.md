@@ -14,7 +14,7 @@ dotnet add package SwiftBindings.Apple.Matter
 
 ## Requirements
 
-- .NET 10 with Xcode 26.3 or 27.2, or .NET 11 with Xcode 27.2
+- .NET 10 with Xcode 26 or 27, or .NET 11 with Xcode 27.2. Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)).
 - **Target framework:** Use versionless `net10.0-ios` or `net11.0-ios` (or the matching `-macos` or `-maccatalyst` TFM). The package includes a build for each supported .NET and Xcode pairing, and NuGet restores the one matching your toolchain. Pinning an older platform version (for example, `net10.0-ios18.0`) fails restore with `NU1202`. The target framework sets the .NET platform version you compile against, not your app's deployment minimum.
 - **Deployment minimum is separate** — set your app's real minimum OS with `<SupportedOSPlatformVersion>` (independent of the TFM above). Matter's own runtime floor is iOS 16.1+ / macOS 13.0+ / Mac Catalyst 16.1+; individual APIs that need a newer OS are gated by generated `[SupportedOSPlatform]` attributes, and the C# compiler flags a call that isn't valid for your target.
 - A Matter entitlement on the consuming app (Apple requires `com.apple.developer.matter.allow-setup-payload` for setup-payload usage)

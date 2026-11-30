@@ -23,7 +23,7 @@ This guide covers the one design constraint that makes it possible, the complete
 
 ## Requirements & install
 
-- .NET 10 with Xcode 26.3 or 27.2, or .NET 11 with Xcode 27.2
+- .NET 10 with Xcode 26 or 27, or .NET 11 with Xcode 27.2. Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)).
 - **Target framework:** Use versionless `net10.0-ios` or `net11.0-ios`. The package includes a build for each supported .NET and Xcode pairing, and NuGet restores the one matching your toolchain. Pinning an older platform version (for example, `net10.0-ios18.0`) fails restore with `NU1202`. The target framework sets the .NET platform version you compile against, not your app's deployment minimum.
 - **iOS 16.2+** at runtime for `Request` / `Update` / `End` (the attributes type itself is 16.1+)
 - macOS host for development

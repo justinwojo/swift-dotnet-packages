@@ -28,7 +28,7 @@ The model is small. You open a `MusicUnderstandingSession` on an `AVAsset`, ask 
 
 ## Requirements & install
 
-- **Xcode 27.2, with .NET 10 or .NET 11.** MusicUnderstanding first ships in the Xcode 27 SDKs, so the package carries only Xcode 27.2 copies (`net10.0-ios27.2`, `net10.0-tvos27.2`, `net11.0-ios27.2`, `net11.0-tvos27.2`). There is no copy for .NET 10 on Xcode 26.3: an app targeting a bare `net10.0-ios` there fails restore with `NU1202`.
+- **Xcode 27.2 or later with .NET 10, or Xcode 27.2 with .NET 11.** Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)). MusicUnderstanding first ships in the Xcode 27 SDKs, so the package includes only Xcode 27.2 builds (`net10.0-ios27.2`, `net10.0-tvos27.2`, `net11.0-ios27.2`, `net11.0-tvos27.2`). There is no Xcode 26 build, so a .NET 10 app on Xcode 26 cannot restore it (`NU1202`).
 - **Target framework `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not the deployment minimum.
 - **iOS 27.0 / tvOS 27.0 or later at runtime.** Set `<SupportedOSPlatformVersion>27.0</SupportedOSPlatformVersion>`, or guard calls with `OperatingSystem.IsIOSVersionAtLeast(27)` / `OperatingSystem.IsTvOSVersionAtLeast(27)`.
 - The app's `Info.plist` needs a `UIApplicationSceneManifest` (the Xcode 27.2 workloads fail an app without one, `MT7199`).
