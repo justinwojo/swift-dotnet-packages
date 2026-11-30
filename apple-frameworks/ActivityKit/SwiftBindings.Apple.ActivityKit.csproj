@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.ActivityKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple ActivityKit</Description>
     <PackageTags>$(CommonPackageTags);activitykit;live-activities;dynamic-island</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

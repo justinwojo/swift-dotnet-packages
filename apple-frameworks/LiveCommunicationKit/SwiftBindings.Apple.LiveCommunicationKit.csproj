@@ -3,7 +3,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.LiveCommunicationKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple LiveCommunicationKit</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;livecommunicationkit;voip;calls</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

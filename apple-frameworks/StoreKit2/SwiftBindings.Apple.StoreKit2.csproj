@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst);$(SwiftBindingsTfmTvos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.StoreKit2</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple StoreKit 2</Description>
     <PackageTags>$(CommonPackageTags);macos;tvos;maccatalyst;storekit;in-app-purchase;subscriptions</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

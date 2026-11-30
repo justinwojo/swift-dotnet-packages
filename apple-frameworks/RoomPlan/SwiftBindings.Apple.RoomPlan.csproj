@@ -3,7 +3,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.RoomPlan</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple RoomPlan</Description>
     <PackageTags>$(CommonPackageTags);roomplan;ar;lidar;3d-scanning</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

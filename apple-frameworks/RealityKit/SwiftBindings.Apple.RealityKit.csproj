@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.RealityKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple RealityKit</Description>
     <PackageTags>$(CommonPackageTags);realitykit;ar;augmented-reality;3d</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -18,6 +18,6 @@
     <!-- Generated bindings reference RealityFoundation.Entity, so consumers
          need the sibling package on restore. ProjectReference alone would
          not propagate to nuspec <dependencies>. -->
-    <PackageReference Include="SwiftBindings.Apple.RealityFoundation" Version="26.2.16" />
+    <PackageReference Include="SwiftBindings.Apple.RealityFoundation" Version="27.2.0" />
   </ItemGroup>
 </Project>

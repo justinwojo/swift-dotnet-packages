@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst);$(SwiftBindingsTfmTvos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.TipKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple TipKit</Description>
     <PackageTags>$(CommonPackageTags);macos;tvos;maccatalyst;tipkit;tips;onboarding</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

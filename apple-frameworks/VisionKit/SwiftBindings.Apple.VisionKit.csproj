@@ -3,7 +3,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMaccatalyst);$(SwiftBindingsTfmMacos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.VisionKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple VisionKit</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;visionkit;live-text;image-analysis;data-scanner</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

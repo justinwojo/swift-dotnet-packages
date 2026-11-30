@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst);$(SwiftBindingsTfmTvos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.CryptoKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple CryptoKit</Description>
     <PackageTags>$(CommonPackageTags);macos;tvos;maccatalyst;cryptokit;cryptography;encryption</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

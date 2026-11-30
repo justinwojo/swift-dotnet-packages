@@ -1,6 +1,6 @@
 # VisionKit for .NET — Usage Guide
 
-`SwiftBindings.Apple.VisionKit` exposes Apple's [VisionKit](https://developer.apple.com/documentation/visionkit) framework to C# through .NET 10's native Swift interop — direct Swift calls, not Objective-C proxy wrappers. VisionKit is three features behind one module: **Live Text image analysis** (`ImageAnalyzer` → `ImageAnalysis`), **on-screen Live Text interaction and subject lifting** (`ImageAnalysisInteraction` on UIKit, `ImageAnalysisOverlayView` on AppKit), and the **live camera scanner** `DataScannerViewController` (iOS only).
+`SwiftBindings.Apple.VisionKit` exposes Apple's [VisionKit](https://developer.apple.com/documentation/visionkit) framework to C# through .NET's native Swift interop — direct Swift calls, not Objective-C proxy wrappers. VisionKit is three features behind one module: **Live Text image analysis** (`ImageAnalyzer` → `ImageAnalysis`), **on-screen Live Text interaction and subject lifting** (`ImageAnalysisInteraction` on UIKit, `ImageAnalysisOverlayView` on AppKit), and the **live camera scanner** `DataScannerViewController` (iOS only).
 
 The Swift module's contents differ per platform, so the generated C# does too — the [per-TFM surface](#per-tfm-surface) table is the authority on what exists where. This guide maps the Swift API to the exact C# names the generator emits, and is explicit about the members that are not reachable from C#.
 
@@ -22,8 +22,8 @@ The Swift module's contents differ per platform, so the generated C# does too �
 
 ## Requirements & install
 
-- .NET 10.0+
-- **Target framework: `net10.0-ios26.2` (or `-maccatalyst26.2` / `-macos26.2`) or higher.** The package is compiled against the 26.2 SDK supplement, so your app's `<TargetFramework>` platform version must be **≥ 26.2** to restore it — an explicit lower TPV (e.g. `net10.0-ios18.0`) or a bare `net10.0-ios` whose installed workload defaults below 26.2 fails restore with `NU1202`. This is the compile-SDK pin, **not** your app's deployment minimum.
+- .NET 10 with Xcode 26.3 or 27.2, or .NET 11 with Xcode 27.2
+- **Target framework:** Use versionless `net10.0-ios` or `net11.0-ios` (or the matching `-maccatalyst` or `-macos` TFM). The package includes a build for each supported .NET and Xcode pairing, and NuGet restores the one matching your toolchain. Pinning an older platform version (for example, `net10.0-ios18.0`) fails restore with `NU1202`. The target framework sets the .NET platform version you compile against, not your app's deployment minimum.
 - **Deployment minimum is separate** — set your app's real minimum OS with `<SupportedOSPlatformVersion>` (independent of the TFM above). Generated `[SupportedOSPlatform]` attributes gate the individual APIs, and the C# compiler flags a call that isn't valid for your target. The floors this module declares:
 
   | Type | iOS | macOS | Mac Catalyst |
@@ -439,7 +439,7 @@ static void Handle(RecognizedItem item)
 
 Every type the module declares on each platform is emitted — the binding report shows 19/19 types on iOS, 9/9 on Mac Catalyst, 10/10 on macOS, with zero skipped types.
 
-| Type | `net10.0-ios26.2` | `net10.0-maccatalyst26.2` | `net10.0-macos26.2` |
+| Type | iOS | Mac Catalyst | macOS |
 |---|:--:|:--:|:--:|
 | `ImageAnalyzer` (+ `Configuration`, `AnalysisTypes`) | ✅ | ✅ | ✅ |
 | `ImageAnalysis` | ✅ | ✅ | ✅ |

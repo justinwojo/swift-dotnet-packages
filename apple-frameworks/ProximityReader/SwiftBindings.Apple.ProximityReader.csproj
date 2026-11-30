@@ -3,7 +3,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.ProximityReader</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple ProximityReader</Description>
     <PackageTags>$(CommonPackageTags);maccatalyst;proximityreader;tap-to-pay;payments</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

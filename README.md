@@ -88,14 +88,13 @@ Apple-framework packages bind the system SDK directly. There is no SPM checkout 
 
 **Build host requirements:**
 
-- macOS host with Xcode 26.3 or later (for the iOS 26.2 / macOS 26.2 / Mac Catalyst 26.2 / tvOS 26.2 SDKs).
-- .NET SDK 10.0+ (pinned at `10.0.103` in `global.json`).
-- The `SwiftBindings.Apple` supplement package (currently `26.2.8`) is pulled in transitively — do not pin it directly.
+- macOS with Xcode 26.3 or 27.2. Each package is built once per supported .NET and Xcode pairing: .NET `10.0.107` with Xcode 26.3, .NET `10.0.404` with Xcode 27.2, and .NET `11.0.100` with Xcode 27.2. SDK and workload pins for each pairing are in `toolchains/<pairing>.json`.
+- The `SwiftBindings.Apple` supplement package (currently `27.2.0`) is pulled in transitively. Don't pin it directly.
 
 **Consumer requirements** (apps that install these NuGets):
 
-- Application targets must be on `net10.0-ios26.2` (or the matching macOS / Mac Catalyst / tvOS TFM) or later — the packages are packed at `lib/net10.0-ios26.2/`, so an app whose TFM platform version is below 26.2 (an explicit lower TPV, or a bare `net10.0-ios` whose installed workload defaults below 26.2) fails NuGet restore with `NU1202`. This TFM is the compile-SDK pin, **not** your app's deployment floor — set that independently with `<SupportedOSPlatformVersion>`.
-- A package for a framework that first ships in a newer SDK carries only that SDK's copies. `SwiftBindings.Apple.MusicUnderstanding` (new in the 27 SDKs) has only `net10.0-<platform>27.2` and `net11.0-<platform>27.2` copies, so a .NET 10 app on Xcode 26.3 cannot restore it (`NU1202`).
+- .NET 10 with Xcode 26.3 or 27.2, or .NET 11 with Xcode 27.2. Use a versionless target framework (`net10.0-ios`, `net11.0-ios`, or the matching `-macos`, `-maccatalyst`, or `-tvos` TFM). Each package includes 1 build per pairing (`net10.0-<platform>26.0`, `net10.0-<platform>27.2`, and `net11.0-<platform>27.2`), and NuGet restores the one matching your toolchain. Pinning an older platform version (for example, `net10.0-ios18.0`) fails restore with `NU1202`. The target framework sets the .NET platform version you compile against, not your app's deployment minimum. Set your deployment minimum separately with `<SupportedOSPlatformVersion>`.
+- A package for a framework that first ships in a newer SDK includes only that SDK's builds. `SwiftBindings.Apple.MusicUnderstanding` (new in the 27 SDKs) has only `net10.0-<platform>27.2` and `net11.0-<platform>27.2` builds, so a .NET 10 app on Xcode 26.3 cannot restore it (`NU1202`).
 
 ## Sample app
 

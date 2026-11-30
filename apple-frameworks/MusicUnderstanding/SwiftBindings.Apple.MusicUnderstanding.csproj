@@ -10,7 +10,7 @@
          exactly the two Xcode 27.2 pairings' copies, net10.0- and net11.0-ios27.2 / -tvos27.2 (build/Models/PairingApplicability.cs). -->
     <SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>
     <PackageId>SwiftBindings.Apple.MusicUnderstanding</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple MusicUnderstanding</Description>
     <PackageTags>$(CommonPackageTags);tvos;musicunderstanding;music;audio;analysis</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

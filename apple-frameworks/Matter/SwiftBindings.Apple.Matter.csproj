@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.Matter</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native interop bindings for Apple Matter (pure Objective-C framework)</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;matter;smart-home;iot;objective-c</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

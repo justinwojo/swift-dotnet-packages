@@ -3,7 +3,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.WorkoutKit</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple WorkoutKit</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;workoutkit;fitness;health</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

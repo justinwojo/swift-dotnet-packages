@@ -4,7 +4,7 @@
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.MatterSupport</PackageId>
-    <Version>26.2.14</Version>
+    <Version>27.2.0</Version>
     <Description>Native Swift interop bindings for Apple MatterSupport</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;mattersupport;matter;smart-home;iot</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -23,6 +23,6 @@
   <ItemGroup>
     <!-- MatterAddDeviceRequest.setupPayload returns Matter.MTRSetupPayload, so
          consumers need the sibling package on restore. -->
-    <PackageReference Include="SwiftBindings.Apple.Matter" Version="26.2.16" />
+    <PackageReference Include="SwiftBindings.Apple.Matter" Version="27.2.0" />
   </ItemGroup>
 </Project>
