@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework />
+    <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmTvos)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationId>com.swiftbindings.musicunderstanding.tests</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <!-- Every MusicUnderstanding API is iOS 27.0+ / tvOS 27.0+; the app's floor matches. -->
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-ios'))">27.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-tvos'))">27.0</SupportedOSPlatformVersion>
+    <IncludeSwiftBindingsRuntimeNative>true</IncludeSwiftBindingsRuntimeNative>
+  </PropertyGroup>
+
+  <!-- iOS and tvOS are UIKit app targets: both need the Info.plist (scene manifest). -->
+  <ItemGroup>
+    <None Include="Info.plist" />
+  </ItemGroup>
+
+  <!-- ProjectReference, not PackageReference — a PR changing the sibling csproj
+       must be validated against the local change, not a nuget.org version. -->
+  <ItemGroup>
+    <ProjectReference Include="../SwiftBindings.Apple.MusicUnderstanding.csproj" />
+  </ItemGroup>
+
+</Project>

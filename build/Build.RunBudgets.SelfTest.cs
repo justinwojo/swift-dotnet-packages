@@ -53,6 +53,13 @@ partial class Build
                 ResolveRunBudgetSeconds("VisionKit", 60) > visionKitSequentialBoundsSeconds,
                 $"actual={ResolveRunBudgetSeconds("VisionKit", 60)} bounds={visionKitSequentialBoundsSeconds}");
 
+            // MusicUnderstanding's app bounds every await by one 180s suite deadline
+            // (apple-frameworks/MusicUnderstanding/tests/Tests.cs, Tests.SuiteBudget).
+            const int musicUnderstandingSuiteBoundSeconds = 180;
+            Check("[run-budget] MusicUnderstanding clears the app's own suite deadline",
+                ResolveRunBudgetSeconds("MusicUnderstanding", 60) > musicUnderstandingSuiteBoundSeconds,
+                $"actual={ResolveRunBudgetSeconds("MusicUnderstanding", 60)} bounds={musicUnderstandingSuiteBoundSeconds}");
+
             // Mappedin's app waits up to 60s for each map view's page to load, then 15s for Destroy
             // and 30s for GetMapData (libraries/Mappedin/tests/Program.Behaviour.cs).
             const int mappedinSequentialBoundsSeconds = 60 + 15 + 60 + 30;

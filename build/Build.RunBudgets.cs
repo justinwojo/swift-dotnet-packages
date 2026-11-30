@@ -54,6 +54,10 @@ partial class Build
     ///   for its page to load (the content process launch is the slow part on a loaded host)
     ///   before the call under test, then <c>Destroy</c> waits 15s and <c>GetMapData</c> 30s:
     ///   ~165s of sequential waiting before the report.</item>
+    ///   <item><b>MusicUnderstanding</b> — every bounded await in its app (session creation and
+    ///   about ten analyses, each capped at 60s) shares one 180s suite deadline
+    ///   (<c>Tests.SuiteBudget</c> in apple-frameworks/MusicUnderstanding/tests/Tests.cs); 240s adds
+    ///   the fixture write, startup and the report.</item>
     ///   <item><b>StoreKit2</b> — four Sandbox qualification operations are independently
     ///   bounded at 60s, followed by the existing 30s Storefront/update probes and short
     ///   pre-canceled unwind checks. The 600s floor preserves reporting headroom if every
@@ -70,6 +74,7 @@ partial class Build
         {
             ["MapLibre"] = 300,
             ["Mappedin"] = 240,
+            ["MusicUnderstanding"] = 240,
             ["StoreKit2"] = 600,
             ["VisionKit"] = 150,
         };

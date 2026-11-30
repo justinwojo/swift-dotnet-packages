@@ -1,0 +1,22 @@
+<Project Sdk="SwiftBindings.Sdk/11.0.0">
+  <PropertyGroup>
+    <TargetFramework />
+    <!-- iOS and tvOS only. MusicUnderstanding is also in the macOS and Mac Catalyst 27 SDKs, but
+         no macOS 27 host has run it yet (see README.md, Platforms). -->
+    <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmTvos)</TargetFrameworks>
+    <!-- MusicUnderstanding first ships in the Xcode 27 SDKs: the package exists on the
+         net10-xcode27 and net11-xcode27 pairings only. Directory.Build.targets refuses it on an
+         older Xcode, RegressionValidate reports it not applicable there, and the merge expects
+         exactly the two 27.2 copies (build/Models/PairingApplicability.cs). -->
+    <SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>
+    <PackageId>SwiftBindings.Apple.MusicUnderstanding</PackageId>
+    <Version>26.2.14</Version>
+    <Description>Native Swift interop bindings for Apple MusicUnderstanding</Description>
+    <PackageTags>$(CommonPackageTags);tvos;musicunderstanding;music;audio;analysis</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <SwiftAppleFrameworkTarget Include="MusicUnderstanding" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>
