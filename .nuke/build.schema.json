@@ -58,6 +58,7 @@
         "TestAppleVersionSplit",
         "TestCsprojRewriter",
         "TestHarness",
+        "TestPairingApplicability",
         "TestProjectRefInjection",
         "TestProjectRefRewriter",
         "TestRegressionArtifacts",

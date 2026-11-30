@@ -58,18 +58,16 @@ jobs:
       version: ${{ steps.parse.outputs.version }}
       dry_run: ${{ steps.parse.outputs.dry_run }}
       pairings: ${{ steps.pairings.outputs.pairings }}
+      pairing_names: ${{ steps.pairings.outputs.pairing_names }}
+      merge_pairing: ${{ steps.pairings.outputs.merge_pairing }}
+      merge_runner: ${{ steps.pairings.outputs.merge_runner }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: toolchains
-
-      # One pack/consume job per pairing, on the runner image toolchains/<pairing>.json names
-      # (Xcode 27 is only on the xcode-27 image).
-      - name: Read the pairings
-        id: pairings
-        run: |
-          echo "pairings=$(jq -cs '{include: [.[] | {pairing: .pairing, runner: .ciRunner}]}' \
-            toolchains/net10-xcode26.json toolchains/net10-xcode27.json toolchains/net11-xcode27.json)" >> "$GITHUB_OUTPUT"
+          sparse-checkout: |
+            toolchains
+            libraries
+            apple-frameworks
 
       - name: Parse and validate tag
         id: parse
@@ -104,6 +102,40 @@ jobs:
             echo "- **Version:** $VERSION"
             echo "- **Dry run:** $DRY_RUN"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # One pack/consume job per pairing the library exists on, on the runner image
+      # toolchains/<pairing>.json names (Xcode 27 is only on the xcode-27 image). A package
+      # csproj declaring <SwiftBindingsMinimumXcode> does not exist on a pairing whose Xcode
+      # is older (the harness reader is build/Models/PairingApplicability.cs; this mirrors it).
+      # The merge runs on the oldest applicable pairing.
+      - name: Read the pairings
+        id: pairings
+        run: |
+          LIBRARY="${{ steps.parse.outputs.library }}"
+          if [ -d "libraries/$LIBRARY" ]; then DIR="libraries/$LIBRARY"
+          elif [ -d "apple-frameworks/$LIBRARY" ]; then DIR="apple-frameworks/$LIBRARY"
+          else echo "::error::no library directory for $LIBRARY"; exit 1; fi
+          DECLS=$(find "$DIR" -name 'SwiftBindings.*.csproj' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
+            -exec grep -h '<SwiftBindingsMinimumXcode' {} + || true)
+          if echo "$DECLS" | grep -q 'Condition'; then
+            echo "::error::$LIBRARY: SwiftBindingsMinimumXcode must be unconditional"; exit 1
+          fi
+          MIN=$(echo "$DECLS" | sed -nE 's#.*<SwiftBindingsMinimumXcode>[[:space:]]*([0-9]+\.[0-9]+)[[:space:]]*</SwiftBindingsMinimumXcode>.*#\1#p' | sort -t. -k1,1n -k2,2n | tail -1)
+          if [ -n "$DECLS" ] && [ "$(echo "$DECLS" | wc -l)" -ne "$(echo "$DECLS" | grep -cE '<SwiftBindingsMinimumXcode>[[:space:]]*[0-9]+\.[0-9]+[[:space:]]*</SwiftBindingsMinimumXcode>')" ]; then
+            echo "::error::$LIBRARY: SwiftBindingsMinimumXcode must be major.minor"; exit 1
+          fi
+          PAIRINGS=$(jq -cs --arg min "${MIN:-0.0}" '
+            def v: split(".") | map(tonumber);
+            [.[] | select((.xcodeVersion | v) >= ($min | v))]' \
+            toolchains/net10-xcode26.json toolchains/net10-xcode27.json toolchains/net11-xcode27.json)
+          if [ "$(echo "$PAIRINGS" | jq length)" = 0 ]; then
+            echo "::error::$LIBRARY needs Xcode $MIN and no pairing has it"; exit 1
+          fi
+          echo "pairings=$(echo "$PAIRINGS" | jq -c '{include: [.[] | {pairing: .pairing, runner: .ciRunner}]}')" >> "$GITHUB_OUTPUT"
+          echo "pairing_names=$(echo "$PAIRINGS" | jq -r 'map(.pairing) | join(" ")')" >> "$GITHUB_OUTPUT"
+          echo "merge_pairing=$(echo "$PAIRINGS" | jq -r '.[0].pairing')" >> "$GITHUB_OUTPUT"
+          echo "merge_runner=$(echo "$PAIRINGS" | jq -r '.[0].ciRunner')" >> "$GITHUB_OUTPUT"
+          echo "- **Pairings:** $(echo "$PAIRINGS" | jq -r 'map(.pairing) | join(", ")')${MIN:+ (needs Xcode $MIN)}" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Job 2: Pack one copy per .NET + Xcode pairing ──────────────────────────────
   # Every package ships ONE nupkg carrying one copy per pairing (net10.0-<plat>26.0,
@@ -185,14 +217,14 @@ jobs:
   # disagree. A refusal fails the release; it is a finding, never something to bypass.
   merge:
     needs: [parse, pack]
-    runs-on: macos-26
+    runs-on: ${{ needs.parse.outputs.merge_runner }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up net10-xcode26
+      - name: Set up ${{ needs.parse.outputs.merge_pairing }}
         uses: ./.github/actions/setup-pairing
         with:
-          pairing: net10-xcode26
+          pairing: ${{ needs.parse.outputs.merge_pairing }}
 
       - name: Restore Nuke tool
         run: dotnet tool restore
@@ -205,7 +237,7 @@ jobs:
 
       - name: Lay out contributions per pairing
         run: |
-          for p in net10-xcode26 net10-xcode27 net11-xcode27; do
+          for p in ${{ needs.parse.outputs.pairing_names }}; do
             src="${{ runner.temp }}/artifacts/contribution-${{ needs.parse.outputs.library }}-${{ needs.parse.outputs.version }}-$p"
             [ -d "$src" ] || { echo "::error::no contribution from $p"; exit 1; }
             mkdir -p "${{ runner.temp }}/merge/contributions/$p"
@@ -220,7 +252,7 @@ jobs:
             --contributions "${{ runner.temp }}/merge/contributions" \
             --output "${{ runner.temp }}/merge"
           # The release manifest travels with the merged packages.
-          cp "${{ runner.temp }}/artifacts/contribution-${{ needs.parse.outputs.library }}-${{ needs.parse.outputs.version }}-net10-xcode26/release-manifest.json" \
+          cp "${{ runner.temp }}/artifacts/contribution-${{ needs.parse.outputs.library }}-${{ needs.parse.outputs.version }}-${{ needs.parse.outputs.merge_pairing }}/release-manifest.json" \
              "${{ runner.temp }}/merge/merged/" 2>/dev/null || true
 
       - name: Summarize merged packages

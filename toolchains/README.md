@@ -18,3 +18,26 @@ the target frameworks and copy labels from the pairing name alone.
 | `simRuntimes`, `tvSimRuntimes` | simulator runtimes of that Xcode, preferred first |
 
 The versions mirror the SwiftBindings SDK's own toolchain profiles; bump them together.
+
+## Packages that need a newer Xcode
+
+A package for a framework that first ships in a newer SDK does not exist on the older
+pairings. Its package csproj declares the oldest Xcode it builds with:
+
+```xml
+<SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>
+```
+
+The value is `major.minor` and unconditional. Every consumer reads this one property, and
+nothing else decides where a package exists:
+
+| Reader | On a pairing whose `xcodeVersion` is older |
+|---|---|
+| `Directory.Build.targets` | restore, build and pack stop with `SWIFTPKG001`, naming the pairing and the Xcode it needs |
+| `RegressionValidate` | plans no cells and lists the package as **not applicable** with its reason (matrix row `N/A`, `notApplicable[]` in the artifact). That is neither a failure nor missing coverage; a run with only N/A packages is verdict `NOT-APPLICABLE`, exit 0 |
+| `PackAllPairings` / `MergePackages` | skip the pairing; the merge runs on the oldest applicable pairing, requires every applicable copy and refuses a copy from an inapplicable one |
+| `ListChangedLibraries --json`, `ci.yml`, `release.yml` | build, pack, test and consume only on the applicable pairings; merge on the oldest of them |
+
+`dotnet nuke TestPairingApplicability` (part of `TestHarness`) covers the reader, the
+verdicts and the merge checks. `SwiftBindingsXcodeVersion` in `Directory.Build.props`
+must agree with each pairing's `xcodeVersion`; the self-test checks that too.

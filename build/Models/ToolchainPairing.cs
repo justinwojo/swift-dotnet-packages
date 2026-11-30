@@ -48,6 +48,9 @@ public sealed record ToolchainPairing(
     IReadOnlyList<string> SimRuntimes,
     IReadOnlyList<string> TvSimRuntimes)
 {
+    /// <summary>The GitHub Actions runner image carrying the pairing's Xcode (<c>ciRunner</c>).</summary>
+    public string CiRunner { get; init; } = "";
+
     /// <summary>Every supported pairing, oldest first (the merge orders copies the same way).</summary>
     public static readonly IReadOnlyList<string> All = new[] { "net10-xcode26", "net10-xcode27", "net11-xcode27" };
 
@@ -129,7 +132,10 @@ public sealed record ToolchainPairing(
 
         return new ToolchainPairing(
             name, Str("sdkVersion"), Str("workloadVersion"), root, Str("developerDirectory"),
-            Str("xcodeVersion"), tfm, tfmVersion, label, engines, sims, List("tvSimRuntimes"));
+            Str("xcodeVersion"), tfm, tfmVersion, label, engines, sims, List("tvSimRuntimes"))
+        {
+            CiRunner = Str("ciRunner"),
+        };
     }
 
     public static AppEngine ParseEngine(string raw) => raw switch

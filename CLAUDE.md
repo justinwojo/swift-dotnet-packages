@@ -208,6 +208,8 @@ Every package and test app builds for three .NET + Xcode pairings, recorded in `
 
 `RegressionValidate --pairing all` runs each pairing in its own child process and writes an aggregate verdict under `artifacts/regression-validate/<version>/all/<runId>/`; per-pairing evidence lives under `artifacts/regression-validate/<version>/<pairing>/`. Every cell proves its engine (Mono, CoreCLR interpreter or ReadyToRun) from the bundle it launches before it runs. `complete` is coverage (every pairing, lane and engine ran); `verdict` is the outcome.
 
+A package whose framework first ships in a newer SDK declares `<SwiftBindingsMinimumXcode>` (e.g. `27.0` for `MusicUnderstanding`) and exists only on the pairings with that Xcode or later: an older pairing refuses to build it (`SWIFTPKG001`), RegressionValidate reports it **not applicable** with the reason (not a failure, not missing coverage), and pack, merge, CI and release use only the applicable pairings, merging on the oldest. See `toolchains/README.md`.
+
 ## Dependencies
 
 - **SwiftBindings.Sdk** NuGet package (currently `0.7.0`) — handles binding generation during `dotnet build`
@@ -366,7 +368,7 @@ A wave packs only the active pairing, so it refuses `--dry-run false`: the packa
 
 ### Two Apple version trains
 
-`SwiftBindings.Apple` (the core supplement this repo *references*, injected by the SDK as a floating range) and `SwiftBindings.Apple.<Framework>` (the 18 per-framework packages this repo *produces*, of which 17 ship — `AppIntents` never does) are separate release trains on separate cadences, and they de-sync routinely. Two flags, two trains:
+`SwiftBindings.Apple` (the core supplement this repo *references*, injected by the SDK as a floating range) and `SwiftBindings.Apple.<Framework>` (the 19 per-framework packages this repo *produces*, of which 18 ship — `AppIntents` never does) are separate release trains on separate cadences, and they de-sync routinely. Two flags, two trains:
 
 | Flag | Governs | Read as |
 |---|---|---|

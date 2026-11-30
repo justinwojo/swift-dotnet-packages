@@ -29,6 +29,11 @@
     <SwiftBindingsTfmMacos>$(SwiftBindingsTargetFramework)-macos$(SwiftBindingsTfmPlatformVersion)</SwiftBindingsTfmMacos>
     <SwiftBindingsTfmMaccatalyst>$(SwiftBindingsTargetFramework)-maccatalyst$(SwiftBindingsTfmPlatformVersion)</SwiftBindingsTfmMaccatalyst>
     <SwiftBindingsTfmTvos>$(SwiftBindingsTargetFramework)-tvos$(SwiftBindingsTfmPlatformVersion)</SwiftBindingsTfmTvos>
+    <!-- The pairing's Xcode (toolchains/<pairing>.json xcodeVersion). A package whose framework
+         first ships in a newer SDK declares <SwiftBindingsMinimumXcode>, and
+         Directory.Build.targets refuses it on a pairing whose Xcode is older. -->
+    <SwiftBindingsXcodeVersion Condition="'$(SwiftBindingsPairing)' == 'net10-xcode26'">26.3</SwiftBindingsXcodeVersion>
+    <SwiftBindingsXcodeVersion Condition="'$(SwiftBindingsPairing)' != 'net10-xcode26'">27.2</SwiftBindingsXcodeVersion>
   </PropertyGroup>
 
   <PropertyGroup>

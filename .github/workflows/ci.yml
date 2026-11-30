@@ -74,9 +74,12 @@ jobs:
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           # Every library builds, packs and sim-tests once per .NET + Xcode pairing.
           # The pairings and the runner image each needs come from toolchains/<pairing>.json
-          # (Xcode 27 is only on the xcode-27 image).
+          # (Xcode 27 is only on the xcode-27 image). A library runs only on the pairings
+          # its entry lists: a package declaring SwiftBindingsMinimumXcode does not exist on
+          # an older pairing (see toolchains/README.md).
           PAIRED=$(jq -cs --argjson m "$MATRIX" '{include: [$m.include[] as $l
-            | .[] | $l + {pairing: .pairing, runner: .ciRunner}]}' toolchains/net10-xcode26.json \
+            | .[] | select(.pairing as $p | $l.pairings | index($p))
+            | $l + {pairing: .pairing, runner: .ciRunner}]}' toolchains/net10-xcode26.json \
             toolchains/net10-xcode27.json toolchains/net11-xcode27.json)
           echo "paired=$PAIRED" >> "$GITHUB_OUTPUT"
 
@@ -266,21 +269,23 @@ jobs:
   # ── Merge: every package must fold its per-pairing copies into one ───────────
   # The release ships only the merged package, so CI proves the merge on every
   # changed library: SwiftBindingsMergePackages refuses copies whose public API
-  # or compiled-in values disagree, and a refusal fails the PR.
+  # or compiled-in values disagree, and a refusal fails the PR. The merge runs on the
+  # oldest pairing the library exists on (matrix.mergePairing) and folds exactly the
+  # pairings it lists.
   merge:
     needs: [detect, build, apple-framework]
     if: needs.detect.outputs.has_changes == 'true'
-    runs-on: macos-26
+    runs-on: ${{ matrix.mergeRunner }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up net10-xcode26
+      - name: Set up ${{ matrix.mergePairing }}
         uses: ./.github/actions/setup-pairing
         with:
-          pairing: net10-xcode26
+          pairing: ${{ matrix.mergePairing }}
 
       - name: Restore Nuke tool
         run: dotnet tool restore
@@ -293,7 +298,7 @@ jobs:
 
       - name: Merge the pairings' copies
         run: |
-          for p in net10-xcode26 net10-xcode27 net11-xcode27; do
+          for p in ${{ join(matrix.pairings, ' ') }}; do
             src="${{ runner.temp }}/artifacts/ci-contribution-${{ matrix.library }}-$p"
             [ -d "$src" ] || { echo "::error::no contribution from $p"; exit 1; }
             mkdir -p "${{ runner.temp }}/merge/contributions/$p"

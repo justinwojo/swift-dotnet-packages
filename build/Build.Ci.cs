@@ -236,10 +236,25 @@ partial class Build
     {
         if (Json)
         {
-            // GHA matrix shape: {"include":[{"library":"Nuke","kind":"third-party"}, ...]}
+            // GHA matrix shape: {"include":[{"library":"Nuke","kind":"third-party","pairings":[...],
+            // "mergePairing":"net10-xcode26","mergeRunner":"macos-26"}, ...]}. `pairings` lists the
+            // pairings the library exists on (SwiftBindingsMinimumXcode); the workflows build,
+            // pack and merge exactly those, and run the merge on the oldest of them.
             var matrix = new
             {
-                include = entries.Select(e => new { library = e.Library, kind = e.KindLabel }).ToList(),
+                include = entries.Select(e =>
+                {
+                    var pairings = ApplicablePairings(e.Library);
+                    var merge = MergePairing(e.Library);
+                    return new
+                    {
+                        library = e.Library,
+                        kind = e.KindLabel,
+                        pairings = pairings.Select(p => p.Name).ToArray(),
+                        mergePairing = merge.Name,
+                        mergeRunner = merge.CiRunner,
+                    };
+                }).ToList(),
             };
             var json = JsonSerializer.Serialize(matrix);
             Console.WriteLine(json);

@@ -246,7 +246,7 @@ partial class Build
             verdict = "ABORTED";
         }
         // The child's own exit code is the authority on failure even if its artifact says PASS.
-        if (exit != 0 && verdict == "PASS")
+        if (exit != 0 && verdict is ("PASS" or NotApplicableVerdict))
             verdict = "FAIL";
         return new PairingRun(pairing, exit, verdict, complete, artifact, reasons,
             pairingBlock.ValueKind == JsonValueKind.Object ? Strings(pairingBlock, "enginesRequired") : Array.Empty<string>(),
@@ -271,7 +271,12 @@ partial class Build
             incompleteReasons = reasons.ToArray(),
             pairingsRequired = ToolchainPairing.All.ToArray(),
             pairingsRun = runs.Select(r => r.Pairing).ToArray(),
-            exitCode = verdict switch { "PASS" => 0, "FAIL" => RegressionExitCellsFailed, _ => RegressionExitAborted },
+            exitCode = verdict switch
+            {
+                "PASS" or NotApplicableVerdict => 0,
+                "FAIL" => RegressionExitCellsFailed,
+                _ => RegressionExitAborted,
+            },
             pairings = runs.Select(r => new
             {
                 pairing = r.Pairing,
@@ -301,7 +306,7 @@ partial class Build
             Console.WriteLine($"  incomplete: {reason}");
         Console.WriteLine($"  artifact: {artifact}");
 
-        if (verdict != "PASS")
+        if (verdict is not ("PASS" or NotApplicableVerdict))
         {
             RegressionExitCodeOverride = verdict == "FAIL" ? RegressionExitCellsFailed : RegressionExitAborted;
             throw new InvalidOperationException(
@@ -329,7 +334,11 @@ partial class Build
             reasons.Add($"pairing {missing} was not run");
         foreach (var p in pairings.Where(p => runs.All(r => r.Pairing != p)))
             reasons.Add($"pairing {p} produced no result");
-        foreach (var r in runs)
+        // A pairing on which every in-scope package is absent (SwiftBindingsMinimumXcode) ran
+        // nothing because nothing exists there: it owes no engines and no coverage, and it never
+        // fails the run. Its own artifact names the packages and the reason.
+        var applicableRuns = runs.Where(r => r.Verdict != NotApplicableVerdict).ToList();
+        foreach (var r in applicableRuns)
         {
             if (!r.Complete)
                 reasons.Add($"{r.Pairing} is incomplete" +
@@ -348,7 +357,8 @@ partial class Build
         }
 
         var verdict = runs.Any(r => r.Verdict == "ABORTED") || runs.Count < pairings.Count ? "ABORTED"
-            : runs.Any(r => r.Verdict != "PASS") || unprovenEngines ? "FAIL"
+            : applicableRuns.Any(r => r.Verdict != "PASS") || unprovenEngines ? "FAIL"
+            : applicableRuns.Count == 0 ? NotApplicableVerdict
             : "PASS";
         // Complete is coverage, not outcome (the per-pairing artifacts use the same split): a run
         // that covered every pairing and engine claims the canonical slot whatever its verdict,

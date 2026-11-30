@@ -45,10 +45,19 @@ partial class Build
         {
             var library = Library!;
             var version = Version!;
+            var applicable = ApplicablePairings(library).Select(p => p.Name).ToList();
             foreach (var pairing in ToolchainPairing.All)
             {
                 var outDir = ContributionsRoot / pairing;
                 outDir.CreateOrCleanDirectory();
+                if (!applicable.Contains(pairing))
+                {
+                    // Left empty on purpose: the merge refuses a contribution from a pairing the
+                    // package does not exist on, so a stale one can never ride along.
+                    Log.Information("PackAllPairings: {Library} is not applicable on {Pairing} — {Reason}; not packed there",
+                        library, pairing, NotApplicableReason(library, ToolchainPairing.Load(RootDirectory / "toolchains", pairing)));
+                    continue;
+                }
                 var exit = RunOnPairing(pairing, new[]
                 {
                     "BuildAndPackRelease", "--library", library, "--version", version,
@@ -58,7 +67,7 @@ partial class Build
                     throw new InvalidOperationException(
                         $"PackAllPairings: BuildAndPackRelease for {library} failed on {pairing} (exit {exit}); nothing was merged.");
             }
-            MergeLibraryPackages(library, version, ContributionsRoot, MergeRoot / "merged");
+            MergeOnApplicablePairing(library, version, ContributionsRoot, MergeRoot / "merged");
         });
 
     /// <summary>
@@ -70,7 +79,40 @@ partial class Build
         .Description("Merge per-pairing contributions into one package per id " +
                      "(--library X --version V [--contributions dir] [--output dir])")
         .Requires(() => Library, () => Version)
-        .Executes(() => MergeLibraryPackages(Library!, Version!, ContributionsRoot, MergeRoot / "merged"));
+        .Executes(() =>
+        {
+            // The merge restores the package csproj, which a pairing the package does not exist on
+            // refuses (SWIFTPKG001). CI runs this job on MergePairing's runner; say so plainly when
+            // it is run anywhere else.
+            var mergePairing = MergePairing(Library!);
+            if (NotApplicableReason(Library!, ActivePairing) is { } reason)
+                throw new InvalidOperationException(
+                    $"MergePackages: {reason}. Run the merge on {mergePairing.Name} " +
+                    $"(bash scripts/use-toolchain.sh {mergePairing.Name} -- dotnet nuke MergePackages …).");
+            MergeLibraryPackages(Library!, Version!, ContributionsRoot, MergeRoot / "merged");
+        });
+
+    /// <summary>
+    /// Merge in this process when the active pairing can restore the package, otherwise in a child
+    /// on the package's <see cref="MergePairing"/> (PackAllPairings starts on the default pairing).
+    /// </summary>
+    void MergeOnApplicablePairing(string library, string version, AbsolutePath contributionsRoot, AbsolutePath outputDir)
+    {
+        if (NotApplicableReason(library, ActivePairing) is null)
+        {
+            MergeLibraryPackages(library, version, contributionsRoot, outputDir);
+            return;
+        }
+        var mergePairing = MergePairing(library).Name;
+        Log.Information("Merging {Library} on {Pairing}: {Reason}", library, mergePairing, NotApplicableReason(library, ActivePairing));
+        var exit = RunOnPairing(mergePairing, new[]
+        {
+            "MergePackages", "--library", library, "--version", version,
+            "--contributions", (string)contributionsRoot, "--output", (string)outputDir.Parent,
+        });
+        if (exit != 0)
+            throw new InvalidOperationException($"MergePackages for {library} failed on {mergePairing} (exit {exit}).");
+    }
 
     void MergeLibraryPackages(string library, string version, AbsolutePath contributionsRoot, AbsolutePath outputDir)
     {
@@ -85,16 +127,12 @@ partial class Build
         // one package per package csproj (id = csproj name), each carrying one copy per pairing
         // of every platform its csproj declares. NuGet drops build metadata from file names.
         var fileVersion = NormalizePackageVersion(version);
-        var pairings = ToolchainPairing.All.Select(p => ToolchainPairing.Load(RootDirectory / "toolchains", p)).ToList();
+        // Only the pairings the package exists on (SwiftBindingsMinimumXcode) contribute a copy.
+        var pairings = ApplicablePairings(library);
         var ids = csprojs.Keys.ToHashSet(StringComparer.Ordinal);
-        foreach (var pairing in ToolchainPairing.All)
-        {
-            var packed = PackageIdsIn(contributionsRoot / pairing, fileVersion);
-            if (!packed.SetEquals(ids))
-                throw new InvalidOperationException(
-                    $"MergePackages: {pairing} contributes [{string.Join(", ", packed.Order())}] but {library} packs " +
-                    $"[{string.Join(", ", ids.Order())}]; every pairing must pack every package.");
-        }
+        CheckMergeContributions(library, ids, pairings.Select(p => p.Name).ToList(),
+            pairing => PackageIdsIn(contributionsRoot / pairing, fileVersion),
+            pairing => NotApplicableReason(library, ToolchainPairing.Load(RootDirectory / "toolchains", pairing)));
 
         EnsureMergeNativeInputs(library, csprojs.Values);
 
@@ -106,8 +144,8 @@ partial class Build
         foreach (var id in ids.Order(StringComparer.Ordinal))
         {
             var csproj = csprojs[id];
-            var parts = ToolchainPairing.All
-                .Select(p => contributionsRoot / p / $"{id}.{fileVersion}.nupkg")
+            var parts = pairings
+                .Select(p => contributionsRoot / p.Name / $"{id}.{fileVersion}.nupkg")
                 .ToList();
             var platforms = DeclaredPlatforms(csproj);
             var tfms = pairings.SelectMany(p => platforms.Select(p.CopyTfm)).ToList();
@@ -145,6 +183,40 @@ partial class Build
                 $"MergePackages: {refused.Count} package(s) of {library} did not merge — a merge refusal is a " +
                 "finding, not something to suppress:\n  " + string.Join("\n  ", refused));
         Log.Information("MergePackages {Library}: {Count} merged package(s) in {Dir}", library, ids.Count, outputDir);
+    }
+
+    /// <summary>
+    /// The contribution contract (pure; covered by TestPairingApplicability): every pairing the
+    /// library exists on packs every package id, and a pairing it does not exist on
+    /// (SwiftBindingsMinimumXcode) packs none of them — a copy from there is stale or misplaced,
+    /// and folding it in would ship a copy nothing validated.
+    /// </summary>
+    internal static void CheckMergeContributions(
+        string library,
+        IReadOnlySet<string> ids,
+        IReadOnlyList<string> applicablePairings,
+        Func<string, HashSet<string>> packedIn,
+        Func<string, string?> notApplicableReason)
+    {
+        if (applicablePairings.Count == 0)
+            throw new InvalidOperationException($"MergePackages: {library} exists on no supported pairing; nothing to merge.");
+        foreach (var pairing in ToolchainPairing.All)
+        {
+            var packed = packedIn(pairing);
+            if (!applicablePairings.Contains(pairing))
+            {
+                if (packed.Overlaps(ids))
+                    throw new InvalidOperationException(
+                        $"MergePackages: {pairing} contributes [{string.Join(", ", packed.Intersect(ids).Order())}] but " +
+                        $"{notApplicableReason(pairing)}; a pairing the package does not exist on must contribute nothing.");
+                Log.Information("MergePackages: {Library} is not applicable on {Pairing}; no copy expected", library, pairing);
+                continue;
+            }
+            if (!packed.SetEquals(ids))
+                throw new InvalidOperationException(
+                    $"MergePackages: {pairing} contributes [{string.Join(", ", packed.Order())}] but {library} packs " +
+                    $"[{string.Join(", ", ids.Order())}]; every applicable pairing must pack every package.");
+        }
     }
 
     /// <summary>

@@ -5,6 +5,19 @@
     <Error Text="SwiftBindingsPairing='$(SwiftBindingsPairing)' is not a supported pairing; use net10-xcode26, net10-xcode27 or net11-xcode27 (source scripts/use-toolchain.sh &lt;pairing&gt;)." />
   </Target>
 
+  <!-- A package whose framework first ships in a newer Xcode SDK declares the floor once, in its
+       package csproj: <SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>. On a pairing
+       whose Xcode is older the package does not exist, so building, restoring or packing it (or a
+       test app that references it) stops here with the reason, instead of failing later inside
+       binding generation on a framework the SDK does not have. The Nuke harness reads the same
+       property (build/Models/PairingApplicability.cs) to report the package not applicable there. -->
+  <Target Name="_SwiftBindingsBelowMinimumXcode"
+          BeforeTargets="CollectPackageReferences;Restore;Build;Pack"
+          Condition="'$(SwiftBindingsMinimumXcode)' != '' and $([MSBuild]::VersionLessThan('$(SwiftBindingsXcodeVersion)', '$(SwiftBindingsMinimumXcode)'))">
+    <Error Code="SWIFTPKG001"
+           Text="$(MSBuildProjectName) needs Xcode $(SwiftBindingsMinimumXcode) or later: its framework is not in the SDK of pairing $(SwiftBindingsPairing) (Xcode $(SwiftBindingsXcodeVersion)). Build it on a pairing with Xcode $(SwiftBindingsMinimumXcode)+ (scripts/use-toolchain.sh net10-xcode27 or net11-xcode27)." />
+  </Target>
+
   <!-- UIKit scene lifecycle for every iOS, tvOS and Mac Catalyst test app (the Info.plists name
        its "SceneDelegate"). Xcode 27.2's workloads fail an iOS/Catalyst app without a scene
        manifest (MT7199). Added here, after the project body, where the inner build's

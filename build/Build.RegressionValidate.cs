@@ -31,6 +31,14 @@ partial class Build
     IReadOnlyDictionary<Cell, string> _preflightBlockedCells = new Dictionary<Cell, string>();
 
     /// <summary>
+    /// In-scope packages that do not exist on the active pairing (their csproj's
+    /// <c>SwiftBindingsMinimumXcode</c> is newer than the pairing's Xcode), mapped to the reason.
+    /// They plan no cells and are reported as <c>N/A</c>: not a failure, and not coverage the run
+    /// owed, because there is nothing on this pairing to cover.
+    /// </summary>
+    IReadOnlyDictionary<string, string> _notApplicable = new Dictionary<string, string>();
+
+    /// <summary>
     /// Pre-release regression: build + validate every in-scope package across
     /// every TFM its test csproj declares. Cells run in parallel under a
     /// <c>--regression-jobs</c>-sized semaphore; the physical-iPhone lane is
@@ -71,8 +79,40 @@ partial class Build
             Log.Information("Packages: {Count} ({Names})", packages.Count, string.Join(", ", packages));
             Log.Information("Platforms: {Platforms}", string.Join(", ", requestedPlatforms.Select(PlatformLabel)));
 
-            var cells = EnumerateCells(packages, requestedPlatforms);
+            var notApplicable = packages
+                .Select(p => (Package: p, Reason: NotApplicableReason(p, ActivePairing)))
+                .Where(x => x.Reason is not null)
+                .ToDictionary(x => x.Package, x => x.Reason!, StringComparer.Ordinal);
+            _notApplicable = notApplicable;
+            foreach (var (package, reason) in notApplicable)
+                Log.Information("Not applicable on {Pairing}: {Package} — {Reason}", ActivePairing.Name, package, reason);
+
+            var cells = EnumerateCells(packages.Where(p => !notApplicable.ContainsKey(p)).ToList(), requestedPlatforms);
             Log.Information("Cells to run: {Count}", cells.Count);
+
+            // Every in-scope package is absent from this pairing: nothing exists here to validate,
+            // which is neither a pass nor a failure. Record it (so a --pairing all parent reads a
+            // verdict instead of a pre-flight abort) and stop before pre-flight touches anything.
+            if (cells.Count == 0 && notApplicable.Count > 0 && notApplicable.Count == packages.Count)
+            {
+                var naRunId = Environment.GetEnvironmentVariable(RegressionRunIdEnvironmentVariable) is { Length: > 0 } naAssigned
+                    ? naAssigned
+                    : ComposeRunId(DateTime.UtcNow, TryGitShortSha());
+                var naRunDir = RegressionRunsDir(version) / naRunId;
+                Directory.CreateDirectory(naRunDir);
+                var naMatrix = RenderMatrix(packages, requestedPlatforms, Array.Empty<CellOutcome>(), TimeSpan.Zero);
+                Console.WriteLine(naMatrix);
+                File.WriteAllText(naRunDir / "matrix.txt", naMatrix);
+                WriteRegressionArtifacts(
+                    version: version, runId: naRunId, runDir: naRunDir, platforms: requestedPlatforms, filter: Filter,
+                    packages: packages, cellsPlanned: 0, unreached: Array.Empty<Cell>(),
+                    outcomes: Array.Empty<CellOutcome>(), abortReason: null, totalDuration: TimeSpan.Zero,
+                    inputs: BuildInputsBlock(version, appleVersion, appleBindingsVersion, packages),
+                    apiSurface: new { });
+                Log.Warning("regression-validate: every in-scope package is not applicable on {Pairing}; nothing was validated here",
+                    ActivePairing.Name);
+                return;
+            }
 
             // A run that plans zero cells must never read as a pass. Before this,
             // `--filter X --platforms Y` with no matching declared TFM exited 0
@@ -487,6 +527,12 @@ partial class Build
     // RegressionExitCodeOverride.
     internal const int RegressionExitCellsFailed = 2;
     internal const int RegressionExitAborted = 3;
+
+    /// <summary>The run verdict when every in-scope package is absent from the pairing (exit 0).</summary>
+    internal const string NotApplicableVerdict = "NOT-APPLICABLE";
+
+    /// <summary>The matrix label of a package absent from the pairing.</summary>
+    internal const string NotApplicableLabel = "N/A";
 
     /// <summary>
     /// Set by <c>RegressionValidate</c> immediately before it throws, so
@@ -1584,7 +1630,8 @@ partial class Build
             sb.Append(lib.PadRight(libWidth));
             foreach (var p in platforms)
             {
-                var label = byCell.TryGetValue((lib, p), out var o) ? CellLabel(o.Result) : "—";
+                var label = byCell.TryGetValue((lib, p), out var o) ? CellLabel(o.Result)
+                    : _notApplicable.ContainsKey(lib) ? NotApplicableLabel : "—";
                 sb.Append(label.PadRight(colWidths[p]));
             }
             sb.AppendLine();
@@ -1604,6 +1651,17 @@ partial class Build
         var deferred = counts.GetValueOrDefault(CellResult.Deferred);
         sb.AppendLine($"Verdict: {fail} FAIL, {pass} PASS, {buildOnly} BUILD-ONLY, {skip} SKIP, " +
                       $"{unavailable} UNAVAILABLE, {deferred} DEFERRED");
+
+        // A package absent from this pairing is named with its reason, so its N/A row can never be
+        // mistaken for a package nobody ran.
+        var notApplicableHere = packages.Where(_notApplicable.ContainsKey).ToList();
+        if (notApplicableHere.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"Not applicable on {ActivePairing.Name} (no cells planned; not a failure, not missing coverage):");
+            foreach (var lib in notApplicableHere)
+                sb.AppendLine($"  {lib}: {_notApplicable[lib]}");
+        }
 
         if (deferred > 0)
         {
@@ -1733,7 +1791,8 @@ partial class Build
             }
 
             var legs = new List<(string, string, string?)>();
-            foreach (var library in packages)
+            // A package absent from this pairing declares nothing here to run.
+            foreach (var library in packages.Where(p => !_notApplicable.ContainsKey(p)))
             {
                 var (testDir, _, _) = ResolveTestNames(library);
                 var csproj = Directory.EnumerateFiles(testDir, "*.csproj")
@@ -1894,7 +1953,10 @@ partial class Build
             filter, platforms, cellsPlanned, unreached, abortReason, outcomes);
 
         var failed = outcomes.Where(o => IsFailure(o, AllowUnavailable)).ToList();
-        var verdict = abortReason is not null ? "ABORTED" : failed.Count > 0 ? "FAIL" : "PASS";
+        var verdict = abortReason is not null ? "ABORTED"
+            : failed.Count > 0 ? "FAIL"
+            : outcomes.Count == 0 && _notApplicable.Count > 0 ? NotApplicableVerdict
+            : "PASS";
 
         var payload = new
         {
@@ -1953,7 +2015,13 @@ partial class Build
                 skip = outcomes.Count(o => o.Result == CellResult.Skip),
                 unavailable = outcomes.Count(o => o.Result == CellResult.Unavailable),
                 deferred = outcomes.Count(o => o.Result == CellResult.Deferred),
+                notApplicable = packages.Count(_notApplicable.ContainsKey),
             },
+
+            // Packages that do not exist on this pairing (SwiftBindingsMinimumXcode), with the
+            // reason. They planned no cells; they are neither failures nor missing coverage.
+            notApplicable = packages.Where(_notApplicable.ContainsKey)
+                .Select(p => new { library = p, reason = _notApplicable[p] }).ToArray(),
 
             deferredCells = outcomes
                 .Where(o => o.Result == CellResult.Deferred)
