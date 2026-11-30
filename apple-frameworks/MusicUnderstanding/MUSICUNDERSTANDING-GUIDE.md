@@ -164,10 +164,14 @@ using var session = await MusicUnderstandingSession.CreateAsync(asset);
 using var stop = new CancellationTokenSource();
 var reader = Task.Run(async () =>
 {
-    await foreach (var value in session.LoudnessResults.WithCancellation(stop.Token))
-        using (value)
-        using (var integrated = value.Integrated)
-            Console.WriteLine($"{integrated.Value:0.0} LUFS so far");
+    try
+    {
+        await foreach (var value in session.LoudnessResults.WithCancellation(stop.Token))
+            using (value)
+            using (var integrated = value.Integrated)
+                Console.WriteLine($"{integrated.Value:0.0} LUFS so far");
+    }
+    catch (OperationCanceledException) { }   // stopped below, if the sequence had not finished
 });
 using var result = await session.AnalyzeAsync(new HashSet<AnalysisType> { AnalysisType.Loudness });
 stop.CancelAfter(TimeSpan.FromSeconds(5));

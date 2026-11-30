@@ -243,15 +243,24 @@ partial class Build
     /// </para>
     /// </summary>
     /// <summary>The pairings whose copy a package does not carry: no managed assembly folder
-    /// <c>lib/&lt;copy TFM&gt;/</c> (<c>lib/net10.0-ios26.0/</c>, <c>lib/net11.0-tvos27.2/</c>…) of that pairing.</summary>
-    static List<string> PairingsWithoutCopy(AbsolutePath nupkg)
+    /// <c>lib/&lt;copy TFM&gt;/</c> (<c>lib/net10.0-ios26.0/</c>, <c>lib/net11.0-tvos27.2/</c>…) of that pairing.
+    /// Only the pairings the package's library exists on count (SwiftBindingsMinimumXcode); a package
+    /// whose csproj is not in this checkout owes every pairing.</summary>
+    List<string> PairingsWithoutCopy(AbsolutePath nupkg)
     {
         using var zip = System.IO.Compression.ZipFile.OpenRead(nupkg);
         var libFolders = zip.Entries.Select(e => e.FullName.Split('/'))
             .Where(s => s.Length > 2 && s[0].Equals("lib", StringComparison.OrdinalIgnoreCase))
             .Select(s => s[1]).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return ToolchainPairing.All
-            .Select(name => ToolchainPairing.Load(RootDirectory / "toolchains", name))
+        var nuspec = zip.Entries.FirstOrDefault(e => !e.FullName.Contains('/') && e.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
+        var id = nuspec is null ? null
+            : System.Xml.Linq.XDocument.Load(nuspec.Open()).Descendants().FirstOrDefault(e => e.Name.LocalName == "id")?.Value;
+        var library = id is null ? null
+            : new[] { LibrariesDir, AppleFrameworksDir }.Where(d => Directory.Exists(d))
+                .SelectMany(root => Directory.EnumerateDirectories(root))
+                .FirstOrDefault(dir => PackageCsprojsIn((AbsolutePath)dir).Any(c => Path.GetFileNameWithoutExtension(c) == id));
+        var owed = library is null ? AllPairingRecords() : ApplicablePairings(Path.GetFileName(library));
+        return owed
             .Where(p => !new[] { "ios", "macos", "maccatalyst", "tvos" }.Any(plat => libFolders.Contains(p.CopyTfm(plat))))
             .Select(p => p.Name)
             .ToList();

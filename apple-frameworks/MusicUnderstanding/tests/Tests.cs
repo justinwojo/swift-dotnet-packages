@@ -534,12 +534,6 @@ internal static class Tests
         return Summarize(passed, failed, skipped);
     }
 
-    static Exception Innermost(Exception ex)
-    {
-        while (ex.InnerException is not null) ex = ex.InnerException;
-        return ex;
-    }
-
     static string Describe(Exception ex)
     {
         var sb = new StringBuilder();

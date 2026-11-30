@@ -76,7 +76,11 @@ partial class Build
         IReadOnlyList<string> EnginesRequired,
         IReadOnlyList<string> EnginesPassed,
         JsonElement? Counts,
-        string Log);
+        string Log)
+    {
+        /// <summary>Why each in-scope package does not exist on the pairing, when none does.</summary>
+        public IReadOnlyList<string> NotApplicable { get; init; } = Array.Empty<string>();
+    }
 
     /// <summary>
     /// Run RegressionValidate once per pairing in a child process and write one aggregate
@@ -94,10 +98,26 @@ partial class Build
 
         ReleaseBuildLogForChildren();
         var forwarded = ForwardedArguments();
+        var inScope = ResolvePackages(Filter);
         var runs = new List<PairingRun>();
         foreach (var pairing in pairings)
         {
             var logPath = aggregateDir / $"{pairing}.log";
+
+            // Nothing in scope exists on this pairing (SwiftBindingsMinimumXcode): there is nothing
+            // to run, so don't start its toolchain (the host may not have it). The pairing owes no
+            // coverage and never fails the run.
+            var record = ToolchainPairing.Load(RootDirectory / "toolchains", pairing);
+            var absent = inScope.Select(p => NotApplicableReason(p, record)).OfType<string>().ToList();
+            if (inScope.Count > 0 && absent.Count == inScope.Count)
+            {
+                File.WriteAllLines(logPath, absent);
+                runs.Add(new PairingRun(pairing, 0, NotApplicableVerdict, false, null, Array.Empty<string>(),
+                    Array.Empty<string>(), Array.Empty<string>(), null, logPath) { NotApplicable = absent });
+                foreach (var reason in absent)
+                    Log.Information("← {Pairing}: {Verdict}, not started — {Reason}", pairing, NotApplicableVerdict, reason);
+                continue;
+            }
             var args = new List<string> { (string)(RootDirectory / "scripts" / "use-toolchain.sh"), pairing, "--",
                 "dotnet", typeof(Build).Assembly.Location };
             args.AddRange(forwarded);
@@ -145,7 +165,7 @@ partial class Build
         if (pairings.Count == 1)
         {
             var only = runs[0];
-            if (only.Verdict != "PASS")
+            if (only.Verdict is not ("PASS" or NotApplicableVerdict))
             {
                 RegressionExitCodeOverride = only.Verdict == "FAIL" ? RegressionExitCellsFailed : RegressionExitAborted;
                 throw new InvalidOperationException(
@@ -287,6 +307,7 @@ partial class Build
                 enginesPassed = r.EnginesPassed,
                 counts = r.Counts,
                 incompleteReasons = r.IncompleteReasons,
+                notApplicable = r.NotApplicable,
                 runArtifact = r.RunArtifact,
                 log = (string)r.Log,
             }).ToArray(),

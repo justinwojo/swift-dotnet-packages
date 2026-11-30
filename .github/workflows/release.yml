@@ -115,9 +115,10 @@ jobs:
           if [ -d "libraries/$LIBRARY" ]; then DIR="libraries/$LIBRARY"
           elif [ -d "apple-frameworks/$LIBRARY" ]; then DIR="apple-frameworks/$LIBRARY"
           else echo "::error::no library directory for $LIBRARY"; exit 1; fi
+          # One declaration per line, even one an editor wrapped across lines.
           DECLS=$(find "$DIR" -name 'SwiftBindings.*.csproj' -not -path '*/tests/*' -not -path '*/obj/*' -not -path '*/bin/*' \
-            -exec grep -h '<SwiftBindingsMinimumXcode' {} + || true)
-          if echo "$DECLS" | grep -q 'Condition'; then
+            -exec sh -c 'for f; do tr "\n\r\t" "   " < "$f" | grep -oE "<SwiftBindingsMinimumXcode[^>]*>[^<]*</SwiftBindingsMinimumXcode>"; done' sh {} + || true)
+          if echo "$DECLS" | grep -qE '<SwiftBindingsMinimumXcode[[:space:]]*[^[:space:]>]'; then
             echo "::error::$LIBRARY: SwiftBindingsMinimumXcode must be unconditional"; exit 1
           fi
           MIN=$(echo "$DECLS" | sed -nE 's#.*<SwiftBindingsMinimumXcode>[[:space:]]*([0-9]+\.[0-9]+)[[:space:]]*</SwiftBindingsMinimumXcode>.*#\1#p' | sort -t. -k1,1n -k2,2n | tail -1)

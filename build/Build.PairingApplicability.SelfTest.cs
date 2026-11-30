@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Nuke.Common;
+using Nuke.Common.IO;
 using Serilog;
 using SwiftBindings.Build.Models;
 
@@ -168,6 +169,33 @@ partial class Build
             Check("merge: a 27.0 iOS+tvOS package expects exactly the four 27.2 copies",
                 string.Join(";", copies) == "net10.0-ios27.2;net10.0-tvos27.2;net11.0-ios27.2;net11.0-tvos27.2",
                 string.Join(";", copies));
+
+            // PublishRelease's merged-package check owes only the pairings the package exists on.
+            var scratch = (AbsolutePath)Directory.CreateTempSubdirectory("pairing-applicability-").FullName;
+            try
+            {
+                AbsolutePath FakeNupkg(string id, params string[] tfms)
+                {
+                    var path = scratch / $"{id}.{tfms.Length}.nupkg";
+                    using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+                    using (var w = new StreamWriter(zip.CreateEntry($"{id}.nuspec").Open()))
+                        w.Write($"<?xml version=\"1.0\"?><package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\"><metadata><id>{id}</id></metadata></package>");
+                    foreach (var tfm in tfms)
+                        using (var w = new StreamWriter(zip.CreateEntry($"lib/{tfm}/{id}.dll").Open()))
+                            w.Write("x");
+                    return path;
+                }
+                const string mu = "SwiftBindings.Apple.MusicUnderstanding";
+                var muMissing = PairingsWithoutCopy(FakeNupkg(mu, "net10.0-ios27.2", "net10.0-tvos27.2", "net11.0-ios27.2", "net11.0-tvos27.2"));
+                Check("publish: a merged MusicUnderstanding package with its two 27.2 copies is complete",
+                    muMissing.Count == 0, string.Join(", ", muMissing));
+                Check("publish: one pairing's MusicUnderstanding contribution is still refused",
+                    PairingsWithoutCopy(FakeNupkg(mu, "net10.0-ios27.2")).SequenceEqual(new[] { "net11-xcode27" }));
+                Check("publish: an unrestricted package still owes the net10-xcode26 copy",
+                    PairingsWithoutCopy(FakeNupkg("SwiftBindings.Apple.Translation", "net10.0-ios27.2", "net11.0-ios27.2"))
+                        .SequenceEqual(new[] { "net10-xcode26" }));
+            }
+            finally { Directory.Delete(scratch, recursive: true); }
 
             if (failures.Count > 0)
                 throw new InvalidOperationException(

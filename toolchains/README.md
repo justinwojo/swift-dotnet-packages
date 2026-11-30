@@ -28,7 +28,7 @@ pairings. Its package csproj declares the oldest Xcode it builds with:
 <SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>
 ```
 
-The value is `major.minor` and unconditional. Every consumer reads this one property, and
+The value is `major.minor` and unconditional. It applies to the whole library directory (the harness, CI and release work per library), so in a multi-product library every product takes the strictest floor any product declares. Every consumer reads this one property, and
 nothing else decides where a package exists:
 
 | Reader | On a pairing whose `xcodeVersion` is older |

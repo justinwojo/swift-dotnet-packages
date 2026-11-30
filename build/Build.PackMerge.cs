@@ -81,30 +81,27 @@ partial class Build
         .Requires(() => Library, () => Version)
         .Executes(() =>
         {
-            // The merge restores the package csproj, which a pairing the package does not exist on
-            // refuses (SWIFTPKG001). CI runs this job on MergePairing's runner; say so plainly when
-            // it is run anywhere else.
-            var mergePairing = MergePairing(Library!);
-            if (NotApplicableReason(Library!, ActivePairing) is { } reason)
-                throw new InvalidOperationException(
-                    $"MergePackages: {reason}. Run the merge on {mergePairing.Name} " +
-                    $"(bash scripts/use-toolchain.sh {mergePairing.Name} -- dotnet nuke MergePackages …).");
-            MergeLibraryPackages(Library!, Version!, ContributionsRoot, MergeRoot / "merged");
+            // Always on MergePairing, the pairing CI merges on: run from any other shell, the merge
+            // re-runs itself there.
+            MergeOnApplicablePairing(Library!, Version!, ContributionsRoot, MergeRoot / "merged");
         });
 
     /// <summary>
-    /// Merge in this process when the active pairing can restore the package, otherwise in a child
-    /// on the package's <see cref="MergePairing"/> (PackAllPairings starts on the default pairing).
+    /// Merge on the package's <see cref="MergePairing"/> (the oldest pairing it exists on, where CI
+    /// merges too): in this process when that is the active pairing, otherwise in a child on it.
+    /// The merge restores the package csproj, which a pairing the package does not exist on refuses
+    /// (SWIFTPKG001).
     /// </summary>
     void MergeOnApplicablePairing(string library, string version, AbsolutePath contributionsRoot, AbsolutePath outputDir)
     {
-        if (NotApplicableReason(library, ActivePairing) is null)
+        var mergePairing = MergePairing(library).Name;
+        if (ActivePairing.Name == mergePairing)
         {
             MergeLibraryPackages(library, version, contributionsRoot, outputDir);
             return;
         }
-        var mergePairing = MergePairing(library).Name;
-        Log.Information("Merging {Library} on {Pairing}: {Reason}", library, mergePairing, NotApplicableReason(library, ActivePairing));
+        Log.Information("Merging {Library} on {Pairing}, the oldest pairing it exists on (active: {Active})",
+            library, mergePairing, ActivePairing.Name);
         var exit = RunOnPairing(mergePairing, new[]
         {
             "MergePackages", "--library", library, "--version", version,
