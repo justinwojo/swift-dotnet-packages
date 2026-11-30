@@ -7,7 +7,7 @@
     <!-- MusicUnderstanding first ships in the Xcode 27 SDKs: the package exists on the
          net10-xcode27 and net11-xcode27 pairings only. Directory.Build.targets refuses it on an
          older Xcode, RegressionValidate reports it not applicable there, and the merge expects
-         exactly the two 27.2 copies (build/Models/PairingApplicability.cs). -->
+         exactly the two Xcode 27.2 pairings' copies, net10.0- and net11.0-ios27.2 / -tvos27.2 (build/Models/PairingApplicability.cs). -->
     <SwiftBindingsMinimumXcode>27.0</SwiftBindingsMinimumXcode>
     <PackageId>SwiftBindings.Apple.MusicUnderstanding</PackageId>
     <Version>26.2.14</Version>

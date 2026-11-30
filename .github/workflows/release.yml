@@ -139,8 +139,8 @@ jobs:
           echo "- **Pairings:** $(echo "$PAIRINGS" | jq -r 'map(.pairing) | join(", ")')${MIN:+ (needs Xcode $MIN)}" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Job 2: Pack one copy per .NET + Xcode pairing ──────────────────────────────
-  # Every package ships ONE nupkg carrying one copy per pairing (net10.0-<plat>26.0,
-  # net10.0-<plat>27.2, net11.0-<plat>27.2). Each pairing packs its own copy here (a
+  # Every package ships ONE nupkg carrying one copy per pairing it exists on (net10.0-<plat>26.0,
+  # net10.0-<plat>27.2, net11.0-<plat>27.2; see "Read the pairings"). Each pairing packs its own copy here (a
   # "contribution", never published on its own) and runs its own simulator test;
   # the merge job folds the contributions together.
   pack:

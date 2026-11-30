@@ -162,7 +162,9 @@ partial class Build
 
         // One requested pairing (--pairing net10-xcode27 from an unselected shell) is that
         // pairing's own run: its artifact is the verdict, and the parent only relays the outcome.
-        if (pairings.Count == 1)
+        // A pairing recorded N/A without a child has no artifact of its own, so it falls through
+        // to the aggregate verdict below.
+        if (pairings.Count == 1 && runs[0].RunArtifact is not null)
         {
             var only = runs[0];
             if (only.Verdict is not ("PASS" or NotApplicableVerdict))
@@ -272,7 +274,12 @@ partial class Build
             pairingBlock.ValueKind == JsonValueKind.Object ? Strings(pairingBlock, "enginesRequired") : Array.Empty<string>(),
             pairingBlock.ValueKind == JsonValueKind.Object ? Strings(pairingBlock, "enginesPassed") : Array.Empty<string>(),
             root.TryGetProperty("counts", out var counts) ? counts.Clone() : null,
-            log);
+            log)
+        {
+            NotApplicable = root.TryGetProperty("notApplicable", out var na) && na.ValueKind == JsonValueKind.Array
+                ? na.EnumerateArray().Select(e => e.TryGetProperty("reason", out var why) ? why.GetString() ?? "" : "").ToArray()
+                : Array.Empty<string>(),
+        };
     }
 
     void WritePairingsVerdict(string version, string runId, AbsolutePath aggregateDir,
@@ -331,7 +338,7 @@ partial class Build
         {
             RegressionExitCodeOverride = verdict == "FAIL" ? RegressionExitCellsFailed : RegressionExitAborted;
             throw new InvalidOperationException(
-                $"regression-validate: {string.Join(", ", runs.Where(r => r.Verdict != "PASS").Select(r => $"{r.Pairing}={r.Verdict}"))}" +
+                $"regression-validate: {string.Join(", ", runs.Where(r => r.Verdict is not ("PASS" or NotApplicableVerdict)).Select(r => $"{r.Pairing}={r.Verdict}"))}" +
                 $"\n  verdict artifact: {artifact}");
         }
         if (!complete)

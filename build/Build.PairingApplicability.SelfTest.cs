@@ -187,7 +187,7 @@ partial class Build
                 }
                 const string mu = "SwiftBindings.Apple.MusicUnderstanding";
                 var muMissing = PairingsWithoutCopy(FakeNupkg(mu, "net10.0-ios27.2", "net10.0-tvos27.2", "net11.0-ios27.2", "net11.0-tvos27.2"));
-                Check("publish: a merged MusicUnderstanding package with its two 27.2 copies is complete",
+                Check("publish: a merged MusicUnderstanding package with the four 27.2 copies is complete",
                     muMissing.Count == 0, string.Join(", ", muMissing));
                 Check("publish: one pairing's MusicUnderstanding contribution is still refused",
                     PairingsWithoutCopy(FakeNupkg(mu, "net10.0-ios27.2")).SequenceEqual(new[] { "net11-xcode27" }));
