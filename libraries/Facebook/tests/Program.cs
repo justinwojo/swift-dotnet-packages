@@ -206,9 +206,12 @@ public sealed class AppDelegate : UIApplicationDelegate
             var ageRange = UserAgeRange.AgeRangeFromDictionary(ageDict)
                 ?? throw new Exception("age factory nil");
 
+            // imageURL is passed explicitly: the shorter Profile initializer's optional
+            // permissions overlaps this one's optionals at that position, so the binding
+            // makes imageURL required here rather than leave the shorter call ambiguous.
             using var profile = new Profile(
                 "uid-1", "Ada", null, "Lovelace", "Ada Lovelace", null, null,
-                ageRange: ageRange, hometown: hometown, location: location);
+                imageURL: null, ageRange: ageRange, hometown: hometown, location: location);
 
             if (profile.Location?.Id != "us-ca") throw new Exception($"Location.Id={profile.Location?.Id}");
             if (profile.Hometown?.Name != "London") throw new Exception($"Hometown.Name={profile.Hometown?.Name}");

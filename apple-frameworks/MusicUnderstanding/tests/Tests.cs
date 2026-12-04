@@ -510,7 +510,37 @@ internal static class Tests
         }
         catch (Exception ex) { Fail("CancelAsync()", Describe(ex)); }
 
-        // A .NET CancellationToken cancels an in-flight analysis.
+        // A .NET CancellationToken that is already cancelled never reaches Swift: the call
+        // returns a Canceled task carrying the caller's token.
+        try
+        {
+            using var session = await NewSessionAsync();
+            using var canceled = new CancellationTokenSource();
+            canceled.Cancel();
+            var task = session.AnalyzeAsync(Types(AnalysisType.Structure), canceled.Token);
+            Check(task.IsCanceled, $"AnalyzeAsync with a cancelled token returned a task in state {task.Status}");
+            try
+            {
+                using var r = await WithTimeout(task, AnalysisBudget, "pre-cancelled analyze");
+                Fail("AnalyzeAsync with a cancelled token", "produced a result");
+            }
+            catch (OperationCanceledException oce)
+            {
+                Check(oce.CancellationToken == canceled.Token, "the Canceled task does not carry the caller's token");
+                Pass("AnalyzeAsync with a cancelled token is Canceled without calling Swift");
+            }
+        }
+        catch (Exception ex) { Fail("AnalyzeAsync with a cancelled token", Describe(ex)); }
+
+        // Cancelling the token while the analysis runs only asks the Swift task to cancel; the
+        // Task settles with what analyze(for:) actually did. MusicUnderstanding does not answer
+        // with CancellationError on the iOS 27.2 simulator: depending on when the request lands,
+        // the analysis runs to completion, returns early with only part of what was requested,
+        // or throws its own internal invalidAnalyzerState(.finished) error. So the Task may
+        // complete (with no analysis that was not requested), fault with the Swift error
+        // (SwiftException), or be Canceled with the caller's token if Swift throws
+        // CancellationError. A hang or a managed failure in the binding is not Swift's outcome
+        // and fails.
         try
         {
             using var session = await NewSessionAsync();
@@ -520,14 +550,26 @@ internal static class Tests
             try
             {
                 using var r = await WithTimeout(task, AnalysisBudget, "cancelled analyze");
-                Fail("AnalyzeAsync honours CancellationToken", "completed despite cancellation");
+                using var structure = r.Structure;
+                using var instruments = r.InstrumentActivity;
+                Check(r.Key is null && r.Loudness is null && r.Pace is null && r.Rhythm is null,
+                    "an analysis that finished after the cancel request returned a result that was not requested");
+                var completeness = structure is not null && instruments is not null
+                    ? "ran to completion"
+                    : $"returned early: structure {(structure is null ? "absent" : "present")}, instrument activity {(instruments is null ? "absent" : "present")}";
+                Pass($"AnalyzeAsync cancelled in flight settles with Swift's outcome (analysis {completeness})");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException oce)
             {
-                Pass("AnalyzeAsync honours CancellationToken");
+                Check(oce.CancellationToken == cts.Token, "the Canceled task does not carry the caller's token");
+                Pass("AnalyzeAsync cancelled in flight settles with Swift's outcome (CancellationError)");
+            }
+            catch (SwiftException ex)
+            {
+                Pass($"AnalyzeAsync cancelled in flight settles with Swift's outcome (Swift error: {ex.Message})");
             }
         }
-        catch (Exception ex) { Fail("AnalyzeAsync honours CancellationToken", Describe(ex)); }
+        catch (Exception ex) { Fail("AnalyzeAsync cancelled in flight", Describe(ex)); }
 
         GC.KeepAlive(asset);
         try { File.Delete(wavPath); } catch { }

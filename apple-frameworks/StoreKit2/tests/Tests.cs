@@ -675,8 +675,9 @@ internal static class Tests
                     bool observedCancellation = false;
                     // The deadline below has to stop the ENUMERATION, not just this test's wait on it.
                     // The token flows through WithCancellation into the generated
-                    // GetAsyncEnumerator(CancellationToken) → NextAsync(CancellationToken), which routes
-                    // to SBW_CancelTask and immediately cancels the managed task. Awaiting the
+                    // GetAsyncEnumerator(CancellationToken) → NextAsync(CancellationToken), which asks
+                    // the Swift task to cancel; the pending NextAsync then settles with Swift's own
+                    // outcome (for these non-throwing iterators, nil ends the loop). Awaiting the
                     // drain proves managed unwind only; native completion/cleanup remains unproven.
                     using var drainCts = new CancellationTokenSource();
                     var drain = Task.Run(async () =>
@@ -814,9 +815,14 @@ internal static class Tests
         }
 
         // Test 27d: Transaction.updates is an UNBOUNDED listener — it never terminates on its own.
-        // Cancellation must unwind the managed await foreach promptly. Generated NextAsync routes
-        // the request to SBW_CancelTask then immediately cancels its managed task; this check
-        // does not establish that the native Swift task completed or released its resources.
+        // Cancellation must end the managed await foreach promptly. The token only asks the Swift
+        // task to cancel; each pending NextAsync settles with what Swift's iterator did. The
+        // iterator's next() is non-throwing, so Swift answers cancellation by returning nil and
+        // the loop ends normally. A token already cancelled when the loop calls NextAsync again
+        // (an element raced the request) never reaches Swift and surfaces as
+        // OperationCanceledException instead. Either way the loop must still be running when
+        // cancellation is requested, since nothing else ends it. This check does not establish
+        // that the native Swift task released its resources.
         try
         {
             using var cts = new CancellationTokenSource();
@@ -834,15 +840,23 @@ internal static class Tests
                 }
             });
 
-            cts.CancelAfter(TimeSpan.FromSeconds(2));
+            if (await CompletesWithin(listen, TimeSpan.FromSeconds(2)).ConfigureAwait(true))
+            {
+                await listen.ConfigureAwait(true);
+                throw new InvalidOperationException(
+                    "Transaction.updates ended before cancellation was requested; an unbounded listener must keep running");
+            }
+
+            cts.Cancel();
             if (!await CompletesWithin(listen, TimeSpan.FromSeconds(30)).ConfigureAwait(true))
                 throw new ManagedUnwindTimeoutException(
                     "Transaction.updates managed enumeration did not unwind within the 30s observation window; stopping later tests");
 
-            if (!observedCancellation)
-                throw new InvalidOperationException(
-                    "cancelling Transaction.updates ended the loop without surfacing OperationCanceledException");
-            Log("Transaction.updates managed enumeration unwound on cancellation (OperationCanceledException observed); native completion/cleanup unproven");
+            // Surfaces a fault (an exception other than cancellation) as this check's failure.
+            await listen.ConfigureAwait(true);
+            Log(observedCancellation
+                ? "Transaction.updates ended on cancellation (token observed before the next Swift call: OperationCanceledException)"
+                : "Transaction.updates ended on cancellation (Swift's iterator returned nil); native cleanup unproven");
             Pass("Transaction.updates honours cancellation");
         }
         catch (ManagedUnwindTimeoutException ex)

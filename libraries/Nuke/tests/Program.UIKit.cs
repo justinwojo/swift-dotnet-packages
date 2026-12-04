@@ -1467,7 +1467,13 @@ public class MainViewController : UIViewController
             }
 
             // Delayed cancellation: prove the task is genuinely in flight (the server has
-            // accepted the connection and is holding it) before cancelling it.
+            // accepted the connection and is holding it) before cancelling it. The token
+            // only asks Swift to cancel; the Task settles with what image(for:) actually
+            // did. Nuke answers a cancelled load by throwing ImagePipeline.Error.cancelled,
+            // not CancellationError, so the Task faults with that typed error. An
+            // OperationCanceledException here would mean the Task was cancelled without
+            // waiting for Swift's outcome. (The pre-cancelled load above never reaches
+            // Swift, so it is still Canceled.)
             try
             {
                 var pipeline = ImagePipeline.Shared;
@@ -1495,10 +1501,15 @@ public class MainViewController : UIViewController
                         logger.Fail("Delayed cancellation: in-flight load produced an image from a stalled source");
                         results.Fail("Async_DelayedCancellation", "in-flight load completed after cancel");
                     }
+                    catch (SwiftException<ImagePipeline.Error> ex) when (ex.Error?.Tag == ImagePipeline.Error.CaseTag.Cancelled)
+                    {
+                        logger.Pass($"Delayed cancellation: in-flight load faulted with ImagePipeline.Error.cancelled after reaching the server ({ex.Message})");
+                        results.Pass("Async_DelayedCancellation");
+                    }
                     catch (OperationCanceledException)
                     {
-                        logger.Pass("Delayed cancellation: in-flight load cancelled after reaching the server");
-                        results.Pass("Async_DelayedCancellation");
+                        logger.Fail("Delayed cancellation: settled as Canceled instead of with Nuke's ImagePipeline.Error.cancelled");
+                        results.Fail("Async_DelayedCancellation", "Task canceled without Swift's outcome");
                     }
                 }
             }

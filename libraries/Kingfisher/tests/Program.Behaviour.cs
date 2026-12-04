@@ -566,6 +566,13 @@ public partial class MainViewController
 
     // Cancellation after the request is provably in flight — the stalling route
     // guarantees the download cannot have finished before Cancel is called.
+    //
+    // The token only asks Swift to cancel; the Task then settles with what Swift's
+    // downloadImage(with:options:) actually did. Kingfisher answers a cancelled
+    // download by throwing its own KingfisherError.requestError(.taskCancelled), not
+    // CancellationError, so the Task faults with that typed error. An
+    // OperationCanceledException here would mean the Task was cancelled without
+    // waiting for Swift's outcome.
     private async Task DelayedCancellation(TestLogger logger, TestResults results, LoopbackHttpServer server)
     {
         try
@@ -600,10 +607,15 @@ public partial class MainViewController
                 logger.Fail("Cancelled download produced a result instead of throwing");
                 results.Fail("Kingfisher_DelayedCancellation", "no cancellation observed");
             }
+            catch (Swift.Runtime.SwiftException<KingfisherError> ex) when (ex.Error is { IsTaskCancelled: true })
+            {
+                logger.Pass($"Delayed cancellation of an in-flight download faulted with Kingfisher's own cancellation error: {ex.Message}");
+                results.Pass("Kingfisher_DelayedCancellation");
+            }
             catch (OperationCanceledException)
             {
-                logger.Pass("Delayed cancellation of an in-flight download threw OperationCanceledException");
-                results.Pass("Kingfisher_DelayedCancellation");
+                logger.Fail("Delayed cancellation settled as Canceled instead of with Kingfisher's taskCancelled error");
+                results.Fail("Kingfisher_DelayedCancellation", "Task canceled without Swift's outcome");
             }
         }
         catch (Exception ex)

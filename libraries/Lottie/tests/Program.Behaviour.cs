@@ -322,7 +322,7 @@ public partial class MainViewController
             }
 
             var valid = WriteDotLottie(jsonPath, "valid-callback.lottie");
-            Swift.SwiftResult<DotLottieFile, Swift.Runtime.ExistentialContainer1>? received = null;
+            Swift.SwiftResult<DotLottieFile, Swift.Foundation.AnyError>? received = null;
             DotLottieFile.LoadedFrom(valid, result => received = result);
 
             await Await.UntilAsync(() => received is not null, 10000);
@@ -363,11 +363,11 @@ public partial class MainViewController
         }
     }
 
-    // The data + dispatch-queue result-closure route: this overload boxes an
-    // Action<SwiftResult<DotLottieFile, ExistentialContainer1>> and its trampoline
-    // retrieves an Action<SwiftResult<DotLottieFile, AnyError>>, so delivery tears the
-    // process down through FailFast. It is ordered near the end of the suite so the
-    // abort costs as little other evidence as possible.
+    // The data + dispatch-queue result-closure route. Its closure carries a
+    // Result<DotLottieFile, any Error>, projected as SwiftResult<DotLottieFile, AnyError>
+    // like the filepath route's. It once boxed one delegate type and retrieved another,
+    // which tore the process down through FailFast on delivery, so it stays near the end
+    // of the suite where a regression of that kind costs the least other evidence.
     private void DotLottieDataCallbackRoute(TestLogger logger, TestResults results)
     {
         try
@@ -381,7 +381,7 @@ public partial class MainViewController
             }
 
             var bytes = File.ReadAllBytes(WriteDotLottie(jsonPath, "valid-data-callback.lottie"));
-            Swift.SwiftResult<DotLottieFile, Swift.Runtime.ExistentialContainer1>? received = null;
+            Swift.SwiftResult<DotLottieFile, Swift.Foundation.AnyError>? received = null;
             DotLottieFile.LoadedFrom(bytes, "valid-data-callback.lottie", Swift.DispatchQueue.Global(),
                 result => received = result);
 
