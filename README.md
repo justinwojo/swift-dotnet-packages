@@ -89,7 +89,7 @@ Apple-framework packages bind the system SDK directly. There is no SPM checkout 
 **Build host requirements:**
 
 - macOS with Xcode 26.3 or 27.2. Each package is built once per supported .NET and Xcode pairing: .NET `10.0.107` with Xcode 26.3, .NET `10.0.404` with Xcode 27.2, and .NET `11.0.100` with Xcode 27.2. SDK and workload pins for each pairing are in `toolchains/<pairing>.json`.
-- The `SwiftBindings.Apple` supplement package (currently `27.2.0`) is pulled in transitively. Don't pin it directly.
+- The `SwiftBindings.Apple` supplement package (currently `27.2.1`) is pulled in transitively. Don't pin it directly.
 
 **Consumer requirements** (apps that install these NuGets):
 
