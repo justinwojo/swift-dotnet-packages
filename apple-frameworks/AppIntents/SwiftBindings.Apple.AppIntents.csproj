@@ -1,9 +1,9 @@
-<Project Sdk="SwiftBindings.Sdk/11.0.0">
+<Project Sdk="SwiftBindings.Sdk/11.1.0">
   <PropertyGroup>
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst);$(SwiftBindingsTfmTvos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.AppIntents</PackageId>
-    <Version>27.2.0</Version>
+    <Version>27.2.1</Version>
     <Description>Native Swift interop bindings for Apple AppIntents</Description>
     <PackageTags>$(CommonPackageTags);macos;tvos;maccatalyst;appintents;siri;shortcuts</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
