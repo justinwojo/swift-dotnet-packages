@@ -25,7 +25,7 @@ Kingfisher's headline Swift ergonomic is the `imageView.kf.setImage(with:)` exte
 ## Requirements & install
 
 - .NET 10.0+
-- **Target framework: `net10.0-ios`.** The package ships a single iOS target framework.
+- **Target framework: `net10.0-ios` or `net11.0-ios`.** The package is iOS only.
 - **iOS 15.0+.** Upstream Kingfisher supports iOS 13, but the binding's `SupportedOSPlatformVersion` is clamped up to the .NET iOS platform floor, so 15.0 is the effective minimum for consumers.
 - macOS host for development
 
@@ -107,6 +107,7 @@ The bound builder methods, all returning `KF.Builder`:
 | Downloading | `Downloader(ImageDownloader)`, `DownloadPriority(float)`, `RequestModifier(IAsyncImageDownloadRequestModifier)`, `RedirectHandler(IImageDownloadRedirectHandler)`, `Retry(IRetryStrategy?)` |
 | Processing | `SetProcessor(IImageProcessor)`, `SetProcessors(IEnumerable<IImageProcessor>)`, `AppendProcessor(IImageProcessor)`, `Blur(double)`, `BlackWhite()`, `Cropping(CGSize, CGPoint)`, `Downsampling(CGSize)`, `ScaleFactor(double)`, `BackgroundDecode(bool)`, `ImageModifier(IImageModifier?)`, `Serialize(ICacheSerializer)` |
 | Animated images | `OnlyLoadFirstFrame(bool)` |
+| Result callbacks | `OnSuccess(Action<RetrieveImageResult>)`, `OnFailure(Action<KingfisherError>)` |
 | Misc | `CopyForMutation()`, `Options` (the parsed `KingfisherParsedOptionsInfo`) |
 
 ```csharp
@@ -119,7 +120,17 @@ builder
     .Set(imageView);
 ```
 
-> **The builder has no completion callback.** Kingfisher's `onSuccess` / `onFailure` / `onProgress` are `Delegate<…>` properties whose generic arguments can't satisfy the binding's constraints, so they are not emitted. If you need the result or the error, use `KingfisherManager.RetrieveImageAsync` (below) and assign `imageView.Image` yourself.
+To react to the outcome of `Set(...)`, add `OnSuccess` and `OnFailure` to the chain:
+
+```csharp
+using var builder = KF.Url(new NSUrl(url));
+builder
+    .OnSuccess(result => Console.WriteLine($"loaded from {result.CacheType}"))
+    .OnFailure(error => Console.WriteLine($"failed: {error.Tag}"))
+    .Set(imageView);
+```
+
+The builder has no progress callback. If you need progress, use `KingfisherManager.RetrieveImageAsync` (below) with a `progressBlock` and assign `imageView.Image` yourself.
 
 ## Awaiting a retrieval with `KingfisherManager`
 
@@ -164,7 +175,7 @@ using var result = await KingfisherManager.Shared.RetrieveImageAsync(
     progressBlock: (received, total) => Console.WriteLine($"{received}/{total}"));
 ```
 
-A `Source`-taking overload exists too — build one with `Source.Network(IResource)` or `Source.Provider(IImageDataProvider)`. Note that `Source.Provider` only round-trips providers that originated in Swift; see [Known limitations](#known-limitations).
+There is also an overload that takes a `Source`. Build one with `Source.Network(IResource)` or `Source.Provider(IImageDataProvider)`.
 
 There is also a callback-style `RetrieveImage(...)` that returns the `DownloadTask?` synchronously and hands you a `SwiftResult<RetrieveImageResult, KingfisherError>`:
 
@@ -295,7 +306,7 @@ downloader.Cancel(new NSUrl(url));
 downloader.CancelAll();
 ```
 
-> **Overload-resolution gotcha.** `DownloadImageAsync` has three overloads — `(NSUrl, KingfisherParsedOptionsInfo, CancellationToken)`, `(NSUrl, IReadOnlyList<…>?, Action<long,long>?, CancellationToken)` and `(NSUrl, IReadOnlyList<…>?, CancellationToken)`. Because the last two differ only by an optional parameter, calling `DownloadImageAsync(url)` or `DownloadImageAsync(url, options)` is **ambiguous** and won't compile. Use the `KingfisherParsedOptionsInfo` overload as above, or name the progress block to disambiguate: `DownloadImageAsync(url, options, progressBlock: null)`.
+`DownloadImageAsync` has three overloads: `(NSUrl, KingfisherParsedOptionsInfo, CancellationToken)`, `(NSUrl, IReadOnlyList<…>?, CancellationToken)` and `(NSUrl, IReadOnlyList<…>?, Action<long,long>?, CancellationToken)`. `DownloadImageAsync(url)` and `DownloadImageAsync(url, options)` pick the second one. Pass a `progressBlock` to get the third.
 
 ## Processors
 
@@ -380,13 +391,15 @@ Async calls that fail throw `Swift.Runtime.SwiftException<KingfisherError>`; `ex
 ```csharp
 public enum KingfisherError.CaseTag : uint
 {
-    RequestError      = 0,
-    ResponseError     = 1,
-    CacheError        = 2,
-    ProcessorError    = 3,
-    ImageSettingError = 4,
+    RequestError,
+    ResponseError,
+    CacheError,
+    ProcessorError,
+    ImageSettingError,
 }
 ```
+
+Compare cases by name, because the numeric values of these C# enums do not match Swift's case order.
 
 Each top-level case nests its own reason type — `RequestErrorReason`, `ResponseErrorReason`, `CacheErrorReason`, `ProcessorErrorReason`, `ImageSettingErrorReason` — each again a class with its own `CaseTag` (e.g. `KingfisherError.RequestErrorReason.CaseTag.InvalidURL`, `.TaskCancelled`, `.EmptyRequest`). `KingfisherError.IsInvalidResponseStatusCodeMethod(nint)` mirrors the Swift helper.
 
@@ -398,21 +411,28 @@ catch (SwiftException<KingfisherError> ex)
 }
 ```
 
+Canceling the `CancellationToken` you pass to an `…Async` method asks Kingfisher to cancel the work, and the task reports what Kingfisher did. Because Kingfisher reports a canceled download with its own error, awaiting the task faults with `SwiftException<KingfisherError>` (where `ex.Error.IsTaskCancelled` is `true`) rather than throwing `OperationCanceledException`. If the token is already canceled when you make the call, the method returns a canceled task immediately and the download never starts.
+
+```csharp
+catch (SwiftException<KingfisherError> ex) when (ex.Error is { IsTaskCancelled: true })
+{
+    // the download was canceled
+}
+```
+
 ## Known limitations
 
-Confirmed against the generated bindings for SDK 0.19.0, and the test app passes end-to-end on SDK 0.19.0 on both iOS Simulator and physical device (pre-release regression matrix, 2026-08-05). The per-test breakdown — 248 pass / 0 fail / 1 skip — was last tallied on SDK 0.18.1, so treat the exact counts as indicative.
+Checked against the generated bindings in `SwiftBindings.Kingfisher` 8.12.0.3 (built with SwiftBindings SDK 11.1.0). The package's test app passes on the iOS Simulator and on a physical device with that build.
 
 - **`imageView.kf.setImage(with:)` is not available.** The `KingfisherWrapper<Base>.SetImage(...)` overloads are emitted but marked `[Obsolete(... "SB0005")]` — their closure parameter shape isn't bridgeable from C#. Use `KF.Url(...).Set(imageView)` or `KingfisherManager.RetrieveImageAsync` + assign `imageView.Image`.
-- **Builder result callbacks are missing.** `KF.Builder.onSuccess` / `onFailure` / `onProgress` are `Delegate<…>` generic properties the generator could not project. Use `RetrieveImageAsync` when you need the outcome.
-- **Most `KingfisherWrapper` static image helpers are stubs.** `KingfisherWrapper<T>.Image(byte[], ImageCreatingOptions)` and both `AnimatedImage(...)` overloads carry `[Obsolete("SB0001")]` — the declaring type is generic in a way the wrapper can't specialize. `DownsampledImage(byte[], CGSize, double)` is **not** flagged and does run. The representation/state members — `jpegRepresentation`, `pngRepresentation`, `gifRepresentation`, `data`, `copyKingfisherState` — are not emitted at all (constrained-extension members on the generic wrapper). Decode raw bytes with `UIImage.LoadFromData` and re-encode with `UIImage.AsJPEG()` / `AsPNG()` instead.
-- **`ImageDownloader.DownloadImage(url, KingfisherParsedOptionsInfo, completionHandler)`** (the callback overload taking parsed options), **`DownloadLivePhotoResource(...)`**, and the two-argument **`KingfisherManager.RetrieveImage(resource, completionHandler)`** carry `[Obsolete("SB0001")]`. The `async` variants, the `IReadOnlyList` callback overloads, and the five-argument `RetrieveImage(resource, options, progressBlock, downloadTaskUpdated, completionHandler)` shown above are fine.
-- **`new ImageCache(name, cacheDirectoryURL, diskCachePathClosure)`** is `[Obsolete(… "SB0009")]` and throws `NotSupportedException` — the optional it carries is wider than the P/Invoke signature can pass. Use `new ImageCache(string name)`. (This is the one skipped test in the suite.) `DiskStorage.Backend<T>.Store(value, key, expiration, writeOptions, forcedExtension)` is flagged the same way — go through `ImageCache.Store…` rather than driving the disk backend directly.
-- **`KF.Builder.Placeholder(IPlaceholder?)`** is `[Obsolete(… "SB0009")]`; the `Placeholder(UIImage?)` overload works. Likewise `KF.DataProvider(IImageDataProvider?)` and `Source.Provider(IImageDataProvider)` are flagged `SB0008` — a C#-authored data provider will never be called back from Swift; only providers that originated in Swift round-trip. (`Source.TryGetProvider(out …)` carries `SB0006` for the same reason.)
+- **The builder's progress callback is missing.** `KF.Builder.onProgress` is not bound. `OnSuccess` and `OnFailure` are. Use `RetrieveImageAsync` with a `progressBlock` when you need progress.
+- **Some `KingfisherWrapper` image members are not bound.** The representation and state members (`jpegRepresentation`, `pngRepresentation`, `gifRepresentation`, `data`, and `copyKingfisherState`) come from constrained Swift extensions on the generic wrapper and are omitted from the binding. Encode with `UIImage.AsJPEG()` or `AsPNG()` instead.
+- **`DiskStorage.Backend<T>.Store(value, key, expiration, writeOptions, forcedExtension)`** is marked `[Obsolete(… "SB0009")]` and throws `NotSupportedException` because one of its optional parameters cannot be marshaled across the native boundary. Use `ImageCache.Store…` instead of calling the disk backend directly.
+- **`KF.Builder.Placeholder(IPlaceholder?)`** is `[Obsolete(… "SB0009")]` and throws `NotSupportedException` for the same reason. The `Placeholder(UIImage?)` overload works.
 - **`ICacheSerializer.Data(...)` / `Image(...)` called through the interface** are `[Obsolete(… "SB0003")]` — those returns aren't dispatchable through a protocol witness. Call them on the concrete type (`DefaultCacheSerializer`, `FormatIndicatedCacheSerializer`) instead. The same pattern applies to several other protocol-typed members that return Swift optionals.
-- **Custom Swift-protocol conformances written in C#** (a bespoke `IImageProcessor`, `IImageDownloaderDelegate`, …) are generally *declarable*, but where the member is flagged `SB0008` the reverse-dispatch proxy could not be generated and Swift will never invoke your implementation. Prefer composing the built-in types.
+- **You can implement Kingfisher's Swift protocols in C#** (a custom `IImageProcessor`, `IImageDownloaderDelegate`, …), and Swift calls your implementation. `IRetryStrategy` is the exception described next.
 - **`IRetryStrategy` is `[Obsolete("SB0010")]` — the whole interface.** Its single requirement, `Retry(RetryContext, Action<RetryDecision>)`, is not reverse-dispatchable, so a C#-authored retry strategy compiles but is never called back. Use Kingfisher's own `DelayRetryStrategy` (e.g. `KingfisherOptionsInfoItem.RetryStrategy(new DelayRetryStrategy(3))`); *consuming* a Swift-vended strategy through the interface is unaffected.
 - **SwiftUI (`KFImage`) is not bound.** The generated `Kingfisher.SwiftUIBridge` file emits no public surface — this package is UIKit-only.
-- **`DownloadImageAsync` / `StoreAsync` overload ambiguity.** See the downloader section: overloads that differ only by an optional parameter need an explicit named argument or the parsed-options form.
 - **One `…AsyncAsync` name on `ImageCache`.** The full-fidelity async cache probe is spelled `ImageCachedTypeAsyncAsync(key, identifier, forcedExtension, callbackQueue, ct)` — the generator refused `ImageCachedTypeAsync(string, string, CancellationToken)` as ambiguous with the four-parameter form and fell back to appending a second `Async`. The short forms you will normally use, `ImageCachedTypeAsync(key)` and `ImageCachedTypeAsync(key, identifier, forcedExtension)`, are unaffected; reach for the doubled name only when you need to pin the callback queue.
 
 ## Memory & threading
@@ -428,7 +448,7 @@ using var result = await KingfisherManager.Shared.RetrieveImageAsync(resource);
 - **Do not dispose the shared singletons.** `KingfisherManager.Shared`, `ImageCache.Default`, `ImageDownloader.Default` and `DefaultImageProcessor.Default` return cached instances owned by the library. Instances you create yourself (`new ImageCache("MyCache")`, `new ImageDownloader("MyDownloader")`) are yours to dispose.
 - **Builder chains.** Each `KF.Builder` method returns a `KF.Builder`; hold the value you started the chain with in a `using var` and treat the intermediates as fire-and-forget — they are reclaimed by the finalizer.
 - **Callbacks and completion handlers** run on Kingfisher's own queues unless you pass `KingfisherOptionsInfoItem.CallbackQueue(CallbackQueue.MainAsync)`. Marshal to the UI thread yourself (`InvokeOnMainThread`) before touching UIKit if you don't.
-- **`await` continuations** resume on the captured synchronization context as usual; the `…Async` methods honour the `CancellationToken` you pass.
+- **`await` continuations** resume on the captured synchronization context as usual. Canceling the `CancellationToken` you pass asks Kingfisher to stop, and the task reports Kingfisher's own outcome (see [Errors](#errors)).
 - `Source`, `RetrieveImageResult` and several option types are marked `[SwiftSendable]` and may be shared across .NET threads without external synchronization.
 
 ## Reference links
@@ -438,5 +458,5 @@ For full API semantics — option behaviour, cache lifecycle, processor maths �
 - [Kingfisher documentation (DocC on Swift Package Index)](https://swiftpackageindex.com/onevcat/Kingfisher/master/documentation/kingfisher) — the vendor's canonical API reference
 - [Getting started](https://swiftpackageindex.com/onevcat/kingfisher/master/documentation/kingfisher/gettingstarted) · [Common tasks](https://swiftpackageindex.com/onevcat/kingfisher/master/documentation/kingfisher/commontasks) · [Cache](https://swiftpackageindex.com/onevcat/kingfisher/master/documentation/kingfisher/commontasks_cache) · [Downloader](https://swiftpackageindex.com/onevcat/kingfisher/master/documentation/kingfisher/commontasks_downloader) · [Processor](https://swiftpackageindex.com/onevcat/kingfisher/master/documentation/kingfisher/commontasks_processor)
 - [Kingfisher wiki](https://github.com/onevcat/Kingfisher/wiki) — cheat sheet and older guides
-- [Kingfisher on GitHub](https://github.com/onevcat/Kingfisher) — upstream source (this package pins **8.11.0**)
-- [SwiftBindings troubleshooting (SB0001 / SB0003 / SB0005 / SB0008 / SB0009 diagnostics)](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Troubleshooting)
+- [Kingfisher on GitHub](https://github.com/onevcat/Kingfisher) — upstream source (this package pins **8.12.0**)
+- [SwiftBindings troubleshooting (SB0003 / SB0005 / SB0009 / SB0010 diagnostics)](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Troubleshooting)

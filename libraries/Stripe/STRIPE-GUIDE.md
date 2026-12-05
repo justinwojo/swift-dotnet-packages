@@ -1,6 +1,6 @@
 # Stripe for .NET — usage guide
 
-C# bindings for [Stripe's iOS SDK](https://github.com/stripe/stripe-ios) (pinned at **26.4.1**), generated with [SwiftBindings](https://github.com/justinwojo/swift-dotnet-bindings) on .NET 10's native Swift interop. Stripe ships as **14 NuGet packages** mirroring the 14 modules of the Swift SDK — you install the one(s) matching the flow you need and NuGet pulls the rest in transitively.
+C# bindings for [Stripe's iOS SDK](https://github.com/stripe/stripe-ios) (pinned at **26.11.0**), generated with [SwiftBindings](https://github.com/justinwojo/swift-dotnet-bindings) on .NET 10's native Swift interop. Stripe ships as **15 NuGet packages** mirroring the 15 modules of the Swift SDK. Install the package for the flow you need, and NuGet pulls in its dependencies transitively.
 
 This guide covers picking a package, translating Stripe's Swift/ObjC documentation into the generated C# surface, and the handful of flows that are the mainstream path: **PaymentSheet** (drop-in checkout), **Core/Payments** (API client, intents, card validation), and the niche modules. It is a quick start, not a reference — for API semantics always read [Stripe's own docs](#native-documentation).
 
@@ -42,18 +42,19 @@ Every module of the Swift SDK is published as its own package. Start from the fl
 | `SwiftBindings.Stripe.UICore` | `StripeUICore` | Shared UI primitives consumed by the sheets. **Transitive** — nearly the whole module is `@_spi`/internal and emits no public C# API | — |
 | `SwiftBindings.Stripe.ThreeDS2` | `Stripe3DS2` | ObjC-only 3-D Secure 2 challenge engine. **Transitive** — driven by `STPPaymentHandler`, not called directly | `STDSThreeDS2Service`, `STDSTransaction`, `STDSUICustomization` |
 | `SwiftBindings.Stripe.CameraCore` | `StripeCameraCore` | Shared camera capture for CardScan/Identity. **Transitive** — no public C# API | — |
+| `SwiftBindings.Stripe.FinancialConnectionsLite` | `StripeFinancialConnectionsLite` | Lightweight bank-payment flow that PaymentSheet links against. **Transitive**, with no public C# API | — |
 
-**About the "transitive" rows.** `UICore`, `ThreeDS2` and `CameraCore` *are* real, published NuGet packages — they are not embedded inside their consumers. They are separate packages so one copy of each xcframework is shared across siblings. You do not add them yourself — they are real NuGet `<dependency>` entries in the consuming package's nuspec, so restore pulls them in automatically. `SwiftBindings.Stripe.PaymentSheet 26.4.1` depends on `…ThreeDS2`, `…ApplePay`, `…Core`, `…Payments`, `…PaymentsUI` and `…UICore`, all at `26.4.1`; `SwiftBindings.Stripe.Identity 26.4.1` depends on `…CameraCore`, `…Core` and `…UICore`. Install them explicitly only if you intend to call their symbols directly — which, for `UICore` and `CameraCore`, you can't: their public surface is `@_spi`-annotated upstream and is suppressed from the bindings.
+**About the "transitive" rows.** `UICore`, `ThreeDS2`, `CameraCore`, and `FinancialConnectionsLite` are separate published NuGet packages rather than frameworks embedded inside their consumers, so a single copy of each xcframework is shared across sibling packages. You do not need to install them manually, because consuming packages declare them as NuGet dependencies and restore pulls them in automatically. For example, `SwiftBindings.Stripe.PaymentSheet 26.11.0.1` depends on `…ThreeDS2`, `…ApplePay`, `…Core`, `…FinancialConnectionsLite`, `…Payments`, `…PaymentsUI`, and `…UICore`, and `SwiftBindings.Stripe.Identity 26.11.0.1` depends on `…CameraCore`, `…Core`, and `…UICore` (all at `26.11.0.1`). Install a transitive package directly only if you need to call its APIs. `UICore`, `CameraCore`, and `FinancialConnectionsLite` expose no public C# API (`UICore` and `CameraCore` are `@_spi`-annotated upstream and excluded from the bindings).
 
 ## Requirements and installation
 
 - **.NET 10.0+**
-- **Target framework `net10.0-ios`** — every Stripe package is iOS-only (no macOS/tvOS/Mac Catalyst slice)
+- **Target framework: `net10.0-ios` or `net11.0-ios`.** Every Stripe package is iOS-only, with no macOS, tvOS, or Mac Catalyst target.
 - **iOS 15.0+** deployment target (`<SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>`)
 - **macOS host** for development
 
 ```bash
-# drop-in checkout — pulls Core, Payments, PaymentsUI, UICore, ApplePay, ThreeDS2 with it
+# drop-in checkout — pulls Core, Payments, PaymentsUI, UICore, ApplePay, ThreeDS2, FinancialConnectionsLite with it
 dotnet add package SwiftBindings.Stripe.PaymentSheet
 
 # custom checkout — API client + intents only
@@ -86,8 +87,8 @@ using Swift.Runtime;
 | `someValue.status` | `.StatusValue` | A property that collides with a nested enum of the same name gets a `Value` suffix (also `permissions`→`PermissionsValue`) |
 | `enum Result { case completed(X), failed(Error) }` | class + `Result.CaseTag` enum + `TryGetCompleted(out X)` | Payload enums become classes; test `result.Tag == Result.CaseTag.Completed`, then read the payload via the matching `TryGetX` |
 | `init?(…)` / `init(…) throws` | `static bool TryCreate(…, out T result)` | Failable/throwing initialisers |
-| `func f(completion: @escaping (R) -> Void)` | `void F(…, Action<R> completion)` | Plus a generated `FAsync(…, CancellationToken)` convenience wrapper — a `TaskCompletionSource` over the callback |
-| `func f(from vc: …) async -> R` | `Task<R> FFromAsync(…, CancellationToken)` | The *true* Swift-async binding (real cancellation, `@MainActor`-aware). It takes the **argument-label** name so it doesn't collide with the callback wrapper's `FAsync` — e.g. `present(from:)` → `PresentFromAsync` next to `PresentAsync`. Both are fine; prefer the label-derived one |
+| `func f(completion: @escaping (R) -> Void)` | `void F(…, Action<R> completion)` | Some callback members also get an `…Async` wrapper over the callback, such as `CreatePaymentIntentClientSecretConfigurationCompletionAsync`. Its `CancellationToken` is checked only before the call starts |
+| `func f(from vc: …) async -> R` | `Task<R> FAsync(…, CancellationToken)` | The Swift-async binding, e.g. `present(from:)` → `PresentAsync` next to the callback `Present`. Canceling the token asks Swift to cancel, and the `Task` reports what Swift did |
 | Overloaded Swift members | Names derived from argument labels/types | Two Swift members that map to one C# name are disambiguated by appending their labels: `FlowController.create(paymentIntentClientSecret:configuration:completion:)` → `CreatePaymentIntentClientSecretConfigurationCompletion`. Only genuinely-ambiguous siblings get the long name; a member with no C# sibling keeps its short one |
 | Swift `String?` | `string?` | Optionals map to C# nullables |
 | `returnURL` next to `returnUrl` | `ReturnURL` and `ReturnUrl` | Names differing only by case both survive — check which one you mean. On `STPPaymentIntentConfirmParams`, `ReturnURL` is the live property and `ReturnUrl` its upstream-deprecated sibling |
@@ -124,7 +125,8 @@ public sealed class CheckoutController : UIViewController
             AllowsDelayedPaymentMethods = true,
         };
 
-        _sheet = new PaymentSheet(paymentIntentClientSecret, config);
+        _sheet = PaymentSheet.CreateWithPaymentIntentClientSecretConfiguration(
+            paymentIntentClientSecret, config);
 
         var result = await _sheet.PresentAsync(this);
 
@@ -157,7 +159,18 @@ _sheet.Present(this, result =>
 
 `ReturnURL` must match a URL scheme your app declares in `Info.plist`; redirect-based payment methods (iDEAL, Klarna, …) return through it. Route the callback back into Stripe with `StripeAPI.HandleURLCallback(url)`.
 
-A `SetupIntent` client secret works with the same constructor — pass it in place of the PaymentIntent secret.
+For a `SetupIntent` client secret, use `PaymentSheet.CreateWithSetupIntentClientSecretConfiguration(setupIntentClientSecret, config)` instead.
+
+To create the intent only when the customer confirms (deferred intent), build a `PaymentSheet.IntentConfiguration` and pass it to the `PaymentSheet` constructor. Its confirm handler is an async delegate that returns the client secret your server creates:
+
+```csharp
+var intentConfig = new PaymentSheet.IntentConfiguration(
+    PaymentSheet.IntentConfiguration.ModeKind.Payment(1099, "usd"),
+    (paymentMethod, shouldSavePaymentMethod) =>
+        CreateIntentOnServerAsync(paymentMethod.StripeId, shouldSavePaymentMethod));
+
+_sheet = new PaymentSheet(intentConfig, config);
+```
 
 ## Configuring PaymentSheet
 
@@ -300,9 +313,9 @@ The factory names carry their Swift argument labels, because Swift has three `cr
 |---|---|---|
 | PaymentIntent client secret | `CreatePaymentIntentClientSecretConfigurationAsync` | `CreatePaymentIntentClientSecretConfigurationCompletion` |
 | SetupIntent client secret | `CreateSetupIntentClientSecretConfigurationAsync` | `CreateSetupIntentClientSecretConfigurationCompletion` |
-| `IntentConfiguration` (deferred intent) | `CreateAsync` | `Create` — **not constructible from C#**, see [limitations](#known-limitations) |
+| `IntentConfiguration` (deferred intent) | `CreateAsync` | `Create` |
 
-The callback forms hand you a `SwiftResult<FlowController, …>`; the `…Async` forms are easier and are what the snippet above uses. `ConfirmFromAsync` and `PresentPaymentOptionsAsync` are the awaitable equivalents of the last two calls (`ConfirmAsync` is the `TaskCompletionSource` wrapper over `Confirm` and behaves the same). `Update(intentConfiguration, …)` / `UpdateAsync` exist but need the same unconstructible `IntentConfiguration`.
+The callback forms return a `SwiftResult<FlowController, …>`, while the `…Async` forms are simpler and are used in the snippet above. `ConfirmAsync` and `PresentPaymentOptionsAsync` are the awaitable equivalents of `Confirm` and `PresentPaymentOptions`. `Update(intentConfiguration, …)` and `UpdateAsync` replace the `IntentConfiguration`.
 
 ## StripeCore: API client and publishable key
 
@@ -325,7 +338,7 @@ var client = new STPAPIClient("pk_test_…")
 var shared = STPAPIClient.Shared;
 shared.PublishableKey = "pk_test_…";
 
-Console.WriteLine(STPAPIClient.STPSDKVersion);   // e.g. "26.4.1"
+Console.WriteLine(STPAPIClient.STPSDKVersion);   // e.g. "26.11.0"
 Console.WriteLine(STPAPIClient.ApiVersion);      // pinned Stripe REST API version
 
 // Redirect handling — call from your UIApplicationDelegate / scene URL handler
@@ -438,6 +451,8 @@ var cvcIcon   = STPImageLibrary.CvcImage(StripePayments.STPCardBrand.Amex);
 Building a `PKPaymentRequest` and checking device capability works today:
 
 ```csharp
+using PassKit;
+
 if (StripeAPI.GetDeviceSupportsApplePay())
 {
     // Returns a PassKit PKPaymentRequest pre-filled with your merchant identity
@@ -472,13 +487,11 @@ if (StripeAPI.GetDeviceSupportsApplePay())
 
 ## Known limitations
 
-Verified against the generated bindings for 26.4.1 / SDK 0.19.0. None of these are crashes at runtime — they are surfaces that cannot be reached or driven from C#.
+Checked against the generated bindings for Stripe 26.11.0 (packages 26.11.0.1, built with SDK 11.1.0). None of these are runtime crashes. They are APIs that cannot be called or implemented from C#.
 
 | Flow | Status | Cause |
 |---|---|---|
-| **Deferred-intent PaymentSheet** (`PaymentSheet.IntentConfiguration`) | Unavailable | Every `IntentConfiguration.init` takes a closure the generator can't marshal (`confirmHandler`, or `confirmationTokenConfirmHandler`); the remaining one is `@_spi`. The `PaymentSheet(intentConfiguration, config)` and `FlowController.Create(intentConfiguration, …)` overloads exist but there is no way to construct the argument. **Use the client-secret constructors.** |
-| **EmbeddedPaymentElement** | Unavailable | Same `IntentConfiguration` dependency — `EmbeddedPaymentElement.CreateAsync` takes one |
-| **CustomerSheet** / `StripeCustomerAdapter` | Unavailable | The `CustomerSheet(configuration, ICustomerAdapter)` constructor is emitted, but no adapter can be built: `StripeCustomerAdapter.init` takes a `customerEphemeralKeyProvider` closure, and all nine `ICustomerAdapter` proxy members are `SB0003` ("async methods require Swift concurrency runtime"). The `(configuration, intentConfiguration, provider)` constructor is `SB0005`. Manage saved methods with `PaymentSheet.CustomerConfiguration` instead |
+| **CustomerSheet** / `StripeCustomerAdapter` | Untested | The `CustomerSheet(configuration, ICustomerAdapter)` constructor is bound, but Stripe's `StripeCustomerAdapter` has no public constructor because its `init` takes a `customerEphemeralKeyProvider` closure. Your only option is to implement `ICustomerAdapter` in C#, which is untested. Eight of that interface's nine members are marked `SB0003`, so C# cannot call them on an adapter returned by Swift, and the `(configuration, intentConfiguration, provider)` constructor is marked `SB0005`. Manage saved methods with `PaymentSheet.CustomerConfiguration` instead |
 | **StripeConnect embedded components** | Unavailable | `EmbeddedComponentManager` has no constructible initialiser — one `init` is `@_spi`, the other takes a `fetchClientSecret` closure. Its `CreateAccountOnboardingController` / `CreatePaymentsViewController` / `CreatePayoutsViewController` factories and the whole `Appearance` tree are emitted, but there is no manager to call them on |
 | **Standalone `STPApplePayContext`** | Unavailable from C# | `@objc` protocol existential delegate — `TryCreate` is `SB0008` and throws `NotSupportedException` for a managed conformer. Use PaymentSheet's `ApplePayConfiguration` |
 | **`ISTPPaymentCardTextFieldDelegate`** | Callbacks never fire, **no warning** | All twelve requirements are `@objc optional`; optional ObjC requirements get no reverse-dispatch slot, so the generated proxy's vtable is empty. It is not marked `SB0010` even though it qualifies. `ISTPCardFormViewDelegate`, `ISTPAUBECSDebitFormViewDelegate` and `IAddressViewControllerDelegate` all have required members and *are* dispatched |
@@ -486,19 +499,19 @@ Verified against the generated bindings for 26.4.1 / SDK 0.19.0. None of these a
 | **`ISTPIssuingCardEphemeralKeyProvider`**, **`ISTPCustomerEphemeralKeyProvider`** | Managed conformer never invoked | `SB0010` on the interface: the only requirement takes a completion closure that cannot be marshalled, so nothing is reverse-dispatchable |
 | **`@_spi` types** across `StripeUICore`, `StripeCameraCore`, `PaymentAnalytic`, half of `ApplePayConfiguration.Handlers`, various internals | Not emitted | Upstream `@_spi`/internal annotations are deliberately excluded from public bindings |
 
-There are **no `SB0001` non-callable stubs** anywhere in the Stripe bindings — everything the generator emitted as a public member is callable. The full obsolete inventory across all 14 packages is 20 × `SB0003` (protocol-typed member not dispatchable), 5 × `SB0008` (managed conformer never invoked), 2 × `SB0010` (whole interface inert for reverse dispatch), and one each of `SB0002` (return type has no usable surface) and `SB0005` (closure shape not bridgeable). All are compile-time warnings pointing at the surfaces in the table above; everything else you will see marked `[Obsolete]` is Stripe's own upstream deprecation text.
+There are **no `SB0001` non-callable stubs** in the Stripe bindings, so every public member is callable. Across all 15 packages, the binding diagnostics are 48 × `SB0003` (protocol member cannot be called through the interface), 5 × `SB0008` (C# implementation is never called back), 2 × `SB0010` (no interface methods can be called back from Swift), and one each of `SB0002` (return type has no usable public API) and `SB0005` (closure parameter cannot be marshaled). All of these are compile-time warnings corresponding to the table above. Any other `[Obsolete]` attribute comes from Stripe's own upstream deprecations.
 
-Two diagnostics from the analyzer are worth knowing about even though nothing in the bindings carries them: `SB1003` fires when you write through a struct-valued property (`config.DefaultBillingDetails.Name = …`) and the write lands on a copy — the read → mutate → assign-back pattern above is what it is asking for. `SB0010` marks an interface no C# implementation of which will ever be called back.
+Although nothing in the bindings carries it directly, the analyzer also reports `SB1003` if you modify a struct-valued property in place (such as `config.DefaultBillingDetails.Name = …`), because that writes to a temporary copy. Use the read, modify, and assign-back pattern shown above instead.
 
 Stripe's API surface shifts between minor releases — if you upgrade the package, re-check any member you depend on rather than assuming it survived.
 
 ## Memory and threading
 
-- **UI must be driven on the main thread.** `Present`, `Confirm`, `PresentPaymentOptions` and every sheet constructor expect the UI thread; use `InvokeOnMainThread` if you're arriving from a background continuation. The true Swift-async variants (`PresentFromAsync`, `ConfirmFromAsync`, `PresentPaymentOptionsAsync`) are bound as `[SwiftMainActor]` and resume appropriately.
+- **UI must be driven on the main thread.** `Present`, `Confirm`, `PresentPaymentOptions`, and every sheet constructor must be called on the UI thread. Use `InvokeOnMainThread` when calling from a background thread. The awaitable variants (`PresentAsync`, `ConfirmAsync`, and `PresentPaymentOptionsAsync`) follow the same rule, so call them on the UI thread as well.
 - **Completions arrive on the main thread** for all the presentation APIs, so you can touch UIKit directly inside them.
 - **Keep presented objects alive.** Store the `PaymentSheet` / `FlowController` / `IdentityVerificationSheet` in a field for the duration of the presentation — a local that goes out of scope can be collected while Swift still holds the presentation.
 - **`using var` for short-lived values.** Params objects, appearance structs and results are `IDisposable`; disposing is safe and double-dispose is a no-op. Do not dispose an object you have handed to a sheet that is still on screen.
-- **`Task` overloads and cancellation.** The plain `…Async` overload wraps a callback in a `TaskCompletionSource` — the `CancellationToken` stops your `await`, not the native work. The label-derived sibling (`PresentFromAsync`, `ConfirmFromAsync`) is a true Swift async binding and cancels the underlying task.
+- **`Task` overloads and cancellation.** On a Swift `async` member such as `PresentAsync` or `ConfirmAsync`, canceling the token asks Swift to cancel, and the `Task` then reports what Swift actually did. A payment that completed is still reported as completed. An `…Async` wrapper over a completion handler checks the token only before the call starts. To stop waiting at once in either case, use `task.WaitAsync(token)`.
 
 ## Native documentation
 
@@ -512,6 +525,6 @@ The bindings are a faithful but partial projection of the Swift SDK. For API sem
 - [Save and reuse payment methods](https://docs.stripe.com/payments/save-and-reuse?platform=ios)
 - [PaymentIntents](https://docs.stripe.com/payments/payment-intents) · [API keys](https://docs.stripe.com/keys) · [3D Secure](https://docs.stripe.com/payments/3d-secure)
 - [Apple Pay](https://docs.stripe.com/apple-pay) · [Identity](https://docs.stripe.com/identity) · [Financial Connections](https://docs.stripe.com/financial-connections) · [Issuing digital wallets](https://docs.stripe.com/issuing/cards/digital-wallets?platform=iOS) · [Connect embedded components](https://docs.stripe.com/connect/supported-embedded-components)
-- [github.com/stripe/stripe-ios](https://github.com/stripe/stripe-ios) — upstream source (pinned at 26.4.1)
+- [github.com/stripe/stripe-ios](https://github.com/stripe/stripe-ios) — upstream source (pinned at 26.11.0)
 
 Never embed a **secret** key in a mobile app — the SDK takes a publishable key only, and intents/ephemeral keys must be minted server-side. See [Stripe's security guide](https://docs.stripe.com/security/guide).

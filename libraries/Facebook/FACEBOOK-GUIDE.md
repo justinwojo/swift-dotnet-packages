@@ -1,6 +1,6 @@
 # Facebook (Meta) iOS SDK for .NET — Usage Guide
 
-The `SwiftBindings.Facebook.*` packages expose Meta's [Facebook SDK for iOS](https://developers.facebook.com/docs/ios/) (upstream **v18.1.0**) to C# — SDK initialization, App Events, Facebook Login, Graph API requests, and Sharing. The Facebook SDK is a *mixed* codebase: some modules are pure Objective-C, some are pure Swift, and `FBSDKCoreKit` is both. That mix is the single most important thing to understand before you translate a snippet from Meta's docs, because **it decides what a type is called in C#**. This guide teaches that translation and walks the flows most apps need.
+The `SwiftBindings.Facebook.*` packages expose Meta's [Facebook SDK for iOS](https://developers.facebook.com/docs/ios/) (upstream **v18.1.1**) to C#, covering SDK initialization, App Events, Facebook Login, Graph API requests, and Sharing. The Facebook SDK is a mixed codebase: some modules are pure Objective-C, some are pure Swift, and `FBSDKCoreKit` is both. That mix determines what each type is called in C#, which matters whenever you translate a snippet from Meta's docs. This guide explains the naming rules and covers the flows most apps need.
 
 ## Contents
 
@@ -38,12 +38,12 @@ dotnet add package SwiftBindings.Facebook.Login
 dotnet add package SwiftBindings.Facebook.Share
 ```
 
-All five ship at the same version as the upstream SDK (`18.1.0`) and must be kept in lockstep — mixing versions across the five packages is not supported.
+All five ship at the same version (`18.1.1.3`, built from upstream `18.1.1`) and must be kept in lockstep. Mixing versions across the five packages is not supported.
 
 ## Requirements & install
 
 - .NET 10.0+
-- **Target framework: `net10.0-ios`.** iOS only — there is no macOS, Mac Catalyst, or tvOS binding, because the upstream xcframeworks the packages are built from target iOS (and Mac Catalyst, which is not bound here).
+- **Target framework: `net10.0-ios` or `net11.0-ios`.** These packages target iOS only. The upstream xcframeworks do not support macOS or tvOS, and Mac Catalyst is not bound here.
 - `<SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>` or higher (the upstream minimum).
 - macOS host for development.
 - A Facebook app ID and client token from the [Meta App Dashboard](https://developers.facebook.com/apps).
@@ -66,11 +66,11 @@ The generator produced **two different kinds of C#** inside these packages, and 
 | Objective-C class/protocol with no such rename | ObjC (bgen) binding | **keeps the full `FBSDK…` ObjC name** | `FBSDKAppEvents`, `FBSDKGraphRequest`, `FBSDKGraphRequestConnection`, `FBSDKUtility`, `FBSDKAppLinkUtility`, `FBSDKSettings`-family protocols |
 | Swift class/struct/enum | Swift interop binding | **keeps the short Swift name** | `ApplicationDelegate`, `Settings`, `Profile`, `Permission`, `LoginManager`, `LoginConfiguration`, `FBLoginButton`, `ShareDialog`, `ShareLinkContent`, `Hashtag`, `AEMReporter` |
 
-This is the rule that costs the most time if you don't know it, and **it changed in SDK 0.19.0**. Meta's Swift docs write `AccessToken.current` and `AppEvents.shared`. `AccessToken` is an ObjC class (`FBSDKAccessToken`) that Swift imports as `AccessToken`, and the binding now follows that import — so it is `AccessToken.CurrentAccessToken` in C#, where earlier packages spelled it `FBSDKAccessToken.CurrentAccessToken`. `FBSDKAppEvents` carries no such Swift rename, so it keeps its ObjC name and stays `FBSDKAppEvents.Shared`. And `Settings.shared` really is a Swift class, so it has always been `Settings.Shared`.
+For example, Meta's Swift docs write `AccessToken.current` and `AppEvents.shared`. `AccessToken` is an Objective-C class (`FBSDKAccessToken`) that Swift imports as `AccessToken`, so the binding follows that name and exposes `AccessToken.CurrentAccessToken` in C#. `FBSDKAppEvents` has no Swift-import rename, so it keeps its Objective-C name as `FBSDKAppEvents.Shared`. `Settings` is a native Swift class, so `Settings.shared` becomes `Settings.Shared`.
 
 Only the *managed* name moves — the raw ObjC name is preserved in the binding's `[BaseType(…, Name = "FBSDKAccessToken")]`, so native registration, superclass resolution and anything that reaches these objects through the ObjC runtime are unaffected. The FBSDKCoreKit renames a consumer actually touches are:
 
-| Old C# name | New C# name |
+| ObjC name | C# name |
 |---|---|
 | `FBSDKAccessToken` | `AccessToken` |
 | `FBSDKAuthenticationToken` | `AuthenticationToken` |
@@ -106,7 +106,7 @@ Other conventions worth internalizing:
 | `completion: (Result?, Error?) -> Void` | `Action<T?, Swift.Foundation.AnyError?>` | Swift closures become `Action<…>`; Swift `Error` is `Swift.Foundation.AnyError` |
 | ObjC completion `(id, NSError *)` | `Action<…, NSObject, NSError>` | ObjC blocks keep `NSError` |
 
-Three FBSDKCoreKit enums land on the second of those two rows, so their members read redundantly: `FBSDKCoreError` (cases `FBSDKError…`), `FBSDKGraphRequestFlags` (cases `FBSDKGraphRequestFlag…` — singular, against a plural type name) and the internal `AdvertisingTrackingStatus` (cases `FBSDKAdvertisingTracking…`). Every other enum in the package strips cleanly. Let IntelliSense complete these rather than guessing the short form; this is longstanding `bgen` behavior driven by Meta's own header naming, not something 0.19.0 changed.
+Three FBSDKCoreKit enums keep the full Objective-C prefix on their case names: `FBSDKCoreError` (`FBSDKError…`), `FBSDKGraphRequestFlags` (singular `FBSDKGraphRequestFlag…` on a plural type name), and the internal `AdvertisingTrackingStatus` (`FBSDKAdvertisingTracking…`). Every other enum in the package drops the prefix cleanly. Let IntelliSense complete these rather than guessing a shorter name, as the longer names match Meta's headers.
 
 ## Setup: Info.plist + app delegate wiring
 
@@ -176,8 +176,11 @@ public sealed class AppDelegate : UIApplicationDelegate
     }
 
     // Swift: application(_:open:options:) — required for login / share redirects back into the app
-    public override bool OpenUrl(UIApplication app, NSUrl url, UIApplicationOpenUrlOptions options)
-        => ApplicationDelegate.Shared.Application(app, url, options.SourceApplication, options.Annotation);
+    public override bool OpenUrl(UIApplication app, NSUrl url, NSDictionary options)
+    {
+        var openOptions = new UIApplicationOpenUrlOptions(options);
+        return ApplicationDelegate.Shared.Application(app, url, openOptions.SourceApplication, openOptions.Annotation);
+    }
 
     // Swift: application(_:continue:restorationHandler:) — App Links / deferred deep links
     public override bool ContinueUserActivity(
@@ -197,7 +200,7 @@ Three things to note:
 
 - **The `launchOptions` and `openURL:options:` overloads are bound.** Both take the Swift dictionary projected as `IReadOnlyDictionary<NSString, object>` (`IDictionary<…>` for the open-URL one) — *not* as `NSDictionary`. The two are unrelated .NET types, so the small `AsOptions` bridge above is what crosses them; there is no implicit conversion.
 - **`launchOptions` is optional.** `Application(application)` also compiles — the parameter defaults to `null` — and the SDK does not require launch options for normal initialization. Pass them if you have them.
-- **Prefer the `sourceApplication`/`annotation` `OpenUrl` shape** as shown above. `UIApplicationOpenUrlOptions` is a strongly-typed wrapper rather than a plain dictionary, so forwarding its two properties is less work than projecting it. It is the same native method the Swift `options:` variant funnels into. If you already hold a raw options `NSDictionary`, `ApplicationDelegate.Shared.Application(app, url, AsOptions(dict)!)` is the equivalent call.
+- **Prefer forwarding `sourceApplication`/`annotation`** as shown above. Wrapping the options `NSDictionary` in `UIApplicationOpenUrlOptions` gives you both values as typed properties, which is simpler than converting the dictionary. Both overloads call the same underlying native method. If you prefer passing the dictionary, call `ApplicationDelegate.Shared.Application(app, url, AsOptions(options)!)`.
 
 If your app uses a `UIWindowSceneDelegate`, forward `scene(_:openURLContexts:)` to the same `ApplicationDelegate.Shared.Application(UIApplication.SharedApplication, url, sourceApplication: null, annotation: null)` call, as Meta's docs describe for `SceneDelegate.swift`.
 
@@ -249,7 +252,7 @@ FBSDKAppEvents.Shared.ClearUserData();
 
 ## Facebook Login
 
-> **Read this before you copy a snippet from Meta's docs.** The overload everyone reaches for first — `LoginManager.logIn(permissions:from:handler:)`, i.e. `LogIn(IEnumerable<string>, UIViewController, Action<LoginManagerLoginResult, AnyError>)` — is emitted as an **`SB0001` non-callable stub** (no `@_cdecl` wrapper or native thunk could be generated for it). It is present in the API surface and compiles with a warning, but do not call it. The supported path is **always** `LoginConfiguration` + `LogIn(viewController, configuration, completion)`, shown below. That path covers everything the permissions overload did, including classic (non-Limited) login.
+> **Two `LogIn` overloads are bound.** Meta's docs often show `LoginManager.logIn(permissions:from:handler:)`, which is `LogIn(IEnumerable<string>, UIViewController, Action<LoginManagerLoginResult, AnyError>)` in C#. This guide uses `LoginConfiguration` with `LogIn(viewController, configuration, completion)` below because it also supports Limited Login, a nonce, and other configuration options.
 
 ```csharp
 using FBSDKCoreKit;
@@ -444,7 +447,7 @@ NSData? gz  = FBSDKBasicUtility.Gzip(NSData.FromString("…"));
 string? s = FBSDKTypeUtility.StringValueOrNil(new NSString("s"));
 NSUrl?  u = FBSDKTypeUtility.CoercedToURLValue(new NSString("https://example.com"));
 
-string version = FBSDKCrashHandler.GetFBSDKVersion();   // "18.1.0"
+string version = FBSDKCrashHandler.GetFBSDKVersion();   // "18.1.1"
 ```
 
 Also here: `FBSDKBasicUtility.URLDecode`, `.JSONStringForObject`/`.ObjectForJSONString`, `.QueryStringWithDictionary`/`.DictionaryWithQueryString`, `.AnonymousID`, and the rest of `FBSDKTypeUtility` (`IntegerValue`, `BoolValue`, `NumberValue`, `DictionaryValue`, `ArrayValue`, …).
@@ -458,13 +461,11 @@ AEM is infrastructure the Core SDK drives for you; the useful direct surface is 
 ```csharp
 using FBAEMKit;
 
-string? appId = AEMSettings.GetAppID();   // reads Info.plist's FacebookAppID
-
 AEMReporter.SetConversionFilteringEnabled(true);
 AEMReporter.SetCatalogMatchingEnabled(true);
 AEMReporter.SetAdvertiserRuleMatchInServerEnabled(false);
 
-// Enum raw values match upstream
+// Compare cases by name. The C# numeric values are not Swift's raw values.
 var op = AEMAdvertiserRuleOperator.RegexMatch;
 ```
 
@@ -472,7 +473,7 @@ var op = AEMAdvertiserRuleOperator.RegexMatch;
 
 `IAEMNetworking` additionally carries an `SB0010` marker: none of its requirements is reverse-dispatchable, so a C# type implementing it is **never called back from Swift**. Consuming a Swift-vended `IAEMNetworking` value is unaffected — the marker is only about authoring one. In practice this closes the door on hand-driving `Configure`, which was already the discouraged path.
 
-Five `AEMReporter` members — `IsContentOptimized`, `RuleMatchRequestParameters`, `LoadRuleMatch`, `LoadMinAggregationRequestTimestamp`, and `AddConfigurations` — reach module-internal Swift types and are emitted as `[Obsolete(DiagnosticId = "SB0009")]` tombstones that throw `NotSupportedException` rather than making an unsound native call.
+Five `AEMReporter` members (`IsContentOptimized`, `RuleMatchRequestParameters`, `LoadRuleMatch`, `LoadMinAggregationRequestTimestamp`, and `AddConfigurations`) reference internal Swift types, so they are omitted from the binding.
 
 ## Object lifetime
 
@@ -484,17 +485,14 @@ Swift enum values with payloads — `LoginResult` is the one you will actually h
 
 ## Known limitations
 
-- **`LoginManager.LogIn(permissions, viewController, handler)` is an `SB0001` non-callable stub** — no native thunk exists for it (its closure parameter shape cannot be marshalled by the C wrapper bridge). Use `LoginConfiguration` + `LogIn(viewController, configuration, completion)` (see [Facebook Login](#facebook-login)). This is the single most likely way to translate a Meta doc snippet into a crash.
-- **Three App Links entry points are `SB0001` stubs too** — `AppLinkNavigation.ResolveAppLink(destination, resolver, handler)`, `AppLinkNavigation.Navigate(destination, resolver, handler)` and `AppLinkResolver.AppLinks(urls, handler)`. All three take an `any AppLinkResolving` existential alongside a closure, which is the shape the bridge cannot carry. Deferred deep links via `ApplicationDelegate.Shared.Application(application, userActivity)` are unaffected — only the manual resolver API is out of reach. (There is a fifth `SB0001` on the internal `_ErrorFactory`, which is not API.)
 - **The `ShareContent` getter is unavailable on four types** — `ShareDialog`, `MessageDialog`, `FBSendButton` and `FBShareButton`, each `[Obsolete(DiagnosticId = "SB0006")]`, and reading one throws `NotSupportedException` (its Swift protocol reverse-dispatch proxy could not be generated). The **setter works**, and so does passing content through the constructor. Keep your own reference to the content object if you need to read it back.
 - **The `ShareDialog` / `MessageDialog` constructors *and* their `Dialog(...)` / `Show(...)` statics carry an `SB0008` warning** — a *C#-authored* `ISharingContent` implementation cannot be marshalled to Swift (it throws `NotSupportedException`), because `ISharingContent` is an `@objc` protocol existential. The Swift-vended content types (`ShareLinkContent`, `SharePhotoContent`, `ShareVideoContent`, `ShareMediaContent`, `ShareCameraEffectContent`) round-trip fine, so the warning is benign for every supported usage. It does **not** apply to the delegate: a C#-authored `ISharingDelegate` is proxied and is called back normally.
 - **`IAEMNetworking` carries an `SB0010` marker** — no requirement of the Swift `AEMNetworking` protocol is reverse-dispatchable, so a C# type implementing it is never invoked from Swift. Consuming a Swift-vended value through the interface is unaffected. Practical effect: `AEMReporter.Configure` cannot be hand-driven from C#, which was already the discouraged path.
-- **`SB0009` tombstones throw `NotSupportedException`** — members whose signature reaches a type that is `internal` to its Swift module, so no `@_cdecl` wrapper can be generated. They are declared for source and conformance compatibility only. There are ~75 across the five packages, but essentially all are on Meta's own plumbing types (`MACARuleMatchingManager`, `LoginURLCompleter`, `GraphRequestPiggybackManager`, `_ShareUtility`, `DPoPKeyManager`, `DeviceRequestsHelper`, …) that no app calls. The ones on types this guide covers are the five `AEMReporter` members (see [FBAEMKit](#fbaemkit-aggregated-event-measurement)) and `LoginManager.GetRecentlyGrantedPermissions` / `GetRecentlyDeclinedPermissions`, which take the module-internal `FBPermission` rather than the public `Permission` — read `granted`/`declined` off the `LoginResult` instead.
+- **Members that reference internal Swift types are omitted.** If a Swift signature uses a type marked `internal` to its module, the binding skips it. Most of these are on Meta's internal helper types (`MACARuleMatchingManager`, `LoginURLCompleter`, `GraphRequestPiggybackManager`, `_ShareUtility`, `DPoPKeyManager`, `DeviceRequestsHelper`, …) that apps do not call. Among the types covered in this guide, the omitted members are the five `AEMReporter` members (see [FBAEMKit](#fbaemkit-aggregated-event-measurement)) and `LoginManager`'s recently granted and recently declined permission getters, which use the internal `FBPermission` type instead of the public `Permission`. Read `granted` and `declined` from `LoginResult` instead.
 - **`FBSendButton.ImpressionTrackingEventName` / `FBShareButton.ImpressionTrackingEventName` are not bound** — their type is `FBSDKCoreKit`'s `AppEvents.Name` (an `NS_TYPED_EXTENSIBLE_ENUM`), which does not resolve across the module boundary into FBSDKShareKit, so both properties are dropped. The buttons themselves work; only this analytics-labelling knob is missing. Known upstream.
-- **Fourteen FBSDKCoreKit members typed by `FBSDKCoreKit_Basics` protocols fail closed** — eleven `configureWith…` / `init…` dependency-injection seams plus the `DataStore`, `FileManager` and `NotificationCenter` properties. Cross-assembly ObjC type resolution is not implemented, so rather than binding to the sibling assembly's real type they are omitted. Every one of them is a Facebook `INTERNAL - DO NOT USE` surface, so no public API is lost. This is the residual of the `MT4118` fix described below.
+- **Fourteen `FBSDKCoreKit` members that use `FBSDKCoreKit_Basics` protocols are omitted.** This includes eleven `configureWith…` and `init…` dependency-injection methods plus the `DataStore`, `FileManager`, and `NotificationCenter` properties. Because cross-assembly Objective-C type resolution is not supported, these members are skipped. All fourteen are marked `INTERNAL - DO NOT USE` in Facebook's SDK, so no public API is lost.
 - **Deprecated upstream members carry `[Obsolete]`** — `Settings.AutoLogAppEventsEnabled` (use `IsAutoLogAppEventsEnabled`), `Settings.AdvertiserTrackingEnabled` (use `IsAdvertiserTrackingEnabled`), `ShareDialog.ModeKind.Web` / `.FeedBrowser` / `.FeedWeb`. Follow the message.
 - **Internal `_`-prefixed types are bound but are not API** — `_BridgeAPI`, `_WebDialog`, `_ErrorFactory`, `_LoginCompletionParameters` and friends are marked "INTERNAL — DO NOT USE" upstream and can change without notice. Likewise, most `I…` interfaces exist so Swift-vended values can be handed *back* to you, not so you can implement them; `ISharingDelegate` is the notable exception.
-- **Older SDK note:** under **SDK 0.18.0**, `FBSDKCoreKit`'s binding re-declared seven native names also owned by `FBSDKCoreKit_Basics` (`FBSDKCrashHandler`, `FBSDKCrashObserving`, `FBSDKDataPersisting`, `FBSDKFileDataExtracting`, `FBSDKFileManaging`, `FBSDKInfoDictionaryProviding`, `FBSDKNotificationDelivering`), breaking the registrar (`MT4118`) and therefore every device and App Store build. That duplication was fixed in **SDK 0.18.1** and remains fixed in 0.19.0, which these packages are built with — a plain `using FBSDKCoreKit_Basics;` alongside `using FBSDKCoreKit;` is no longer ambiguous. The only leftover is the fourteen internal DI seams noted above.
 
 ## Reference links
 
@@ -507,5 +505,5 @@ The binding is a faithful projection of Meta's SDK, not a re-design. **For full 
 - [App Events for iOS](https://developers.facebook.com/docs/app-events/getting-started-app-events-ios) and the [standard events reference](https://developers.facebook.com/docs/app-events/reference) — the event- and parameter-name strings
 - [Graph API reference](https://developers.facebook.com/docs/graph-api) — endpoints, fields, versions
 - [Aggregated Event Measurement](https://developers.facebook.com/docs/app-events/guides/aggregated-event-measurement) — what FBAEMKit implements
-- [facebook/facebook-ios-sdk](https://github.com/facebook/facebook-ios-sdk) — upstream source, changelog, and release notes (these packages track **v18.1.0**)
+- [facebook/facebook-ios-sdk](https://github.com/facebook/facebook-ios-sdk) — upstream source, changelog, and release notes (these packages track **v18.1.1**)
 - [Meta App Dashboard](https://developers.facebook.com/apps) — where your app ID and client token live

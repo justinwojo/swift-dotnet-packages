@@ -327,7 +327,7 @@ if (weather.WeatherAlerts is { } alerts)
 | `MinuteAvailability` | `WeatherAvailability.AvailabilityKind` |
 | `AlertAvailability` | `WeatherAvailability.AvailabilityKind` |
 
-`AvailabilityKind` is a projected rich enum (class): singletons `Available`, `TemporarilyUnavailable`, `Unsupported`, `Unknown`; members `.Tag` (`CaseTag`: `Available`=0, `TemporarilyUnavailable`, `Unsupported`, `Unknown`), `.RawValue`, `AvailabilityKind.FromRawValue(...)`.
+`AvailabilityKind` is a projected rich enum (class) with static singletons `Available`, `TemporarilyUnavailable`, `Unsupported`, and `Unknown`, plus `.Tag` (`CaseTag`: `Available`, `TemporarilyUnavailable`, `Unsupported`, `Unknown`), `.RawValue`, and `AvailabilityKind.FromRawValue(...)`.
 
 ```csharp
 if (weather.Availability.MinuteAvailability.Tag ==
@@ -380,7 +380,7 @@ catch (SwiftException ex)
 }
 ```
 
-There is also a plain `WeatherError` enum (`PermissionDenied`=0, `Unknown`=1) with localized-text extension methods on `WeatherErrorExtensions`:
+There is also a plain `WeatherError` enum (`PermissionDenied`, `Unknown`) with localized-text extension methods on `WeatherErrorExtensions`:
 
 ```csharp
 string? desc   = WeatherError.PermissionDenied.GetErrorDescription();
@@ -410,7 +410,7 @@ The validated test app (`apple-frameworks/WeatherKit/tests/Tests.cs`) exercises 
   ```
 
 - **`WeatherService` is a Swift class** with automatic ARC bridging; `Dispose()` is available but not required. Both `WeatherService` and `Weather` are `Sendable`, so instances may be shared across .NET threads without external synchronization.
-- **Async hops.** `WeatherAsync` / `GetAttributionAsync` bridge Swift `async` to `Task<T>`; continuations resume on a thread-pool thread, so marshal back to your UI thread before touching UI. Both accept a trailing `CancellationToken` that cancels the in-flight Swift task.
+- **Async hops.** `WeatherAsync` and `GetAttributionAsync` bridge Swift `async` to `Task<T>`. Continuations resume on a thread-pool thread, so marshal back to your UI thread before touching UI. Both accept a trailing `CancellationToken`. Canceling it asks the in-flight Swift task to cancel, and the `Task` reports what Swift actually did. Use `task.WaitAsync(token)` to stop waiting right away.
 
 ## Reference links
 

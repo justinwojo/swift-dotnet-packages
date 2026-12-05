@@ -24,9 +24,11 @@ dotnet add package SwiftBindings.Apple.RoomPlan
 ```csharp
 using RoomPlan;
 
-var options = new RoomBuilder.ConfigurationOptions();
+// An empty option set (or RoomBuilder.ConfigurationOptions.BeautifyObjects)
+using var options = new RoomBuilder.ConfigurationOptions(0);
+using var builder = new RoomBuilder(options);
 
-// Capture errors expose Swift's localised description
+// Capture errors expose Swift's localized description
 var description = RoomCaptureSessionCaptureErrorExtensions.GetErrorDescription(
     RoomCaptureSession.CaptureError.ExceedSceneSizeLimit);
 

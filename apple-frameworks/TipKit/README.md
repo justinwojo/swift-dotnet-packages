@@ -33,7 +33,7 @@ var ignoresFreq = new Tips.IgnoresDisplayFrequency(true);
 Tips.ResetDatastore();
 ```
 
-`Tips.Configure`, `TipView`, `PopoverTipView`, `Invalidate(reason:)`, the `Tips.InvalidationReason` enum, and the configuration-option types are all bound. Tips that display unconditionally — or whose display rule is declared in Swift — are fully supported from C#.
+`Tips.Configure`, the `Tips.Status` and `Tips.InvalidationReason` types, the configuration-option types, and the UIKit presentation types `TipUIView` and `TipUIPopoverViewController` are bound. The SwiftUI views `TipView` and `PopoverTipView` are not bound, and tips themselves are defined in Swift. Tips that display unconditionally, or whose display rule is declared in Swift, work from C#.
 
 ## Documentation
 
@@ -42,27 +42,27 @@ Tips.ResetDatastore();
 
 ## Caveats
 
-### `Tips.Rule.when(...)` result-builder DSL is unreachable from C#
+### The `#Rule` macro is unreachable from C#
 
-Swift authors compose `Tips.Rule` predicates with a result-builder DSL:
+Swift authors write tip display rules with the `#Rule` macro:
 
 ```swift
-@Rule(Donations.self) { $0.count >= 3 }
-// or:
-Tips.Rule(Donations.self) { donations in donations.count >= 3 }
+#Rule(Self.$isLoggedIn) { $0 == true }
+// or, for an event:
+#Rule(Self.didOpenSettings) { $0.donations.count >= 3 }
 ```
 
-These entry points are marked [`@_alwaysEmitIntoClient`](https://github.com/apple/swift/blob/main/docs/ReferenceGuides/UnderscoredAttributes.md#_alwaysemitintoclient) in the Swift standard library. That attribute tells the compiler to inline the implementation into every caller rather than exporting a stable ABI symbol. The generator therefore sees no call target: there is nothing to P/Invoke, and no Swift shim we can produce from the C# side would route back to the inlined-away generic body.
+`#Rule` is a Swift macro, so the Swift compiler expands it inside your Swift source and there is no exported function behind it to call. The `Tips.Rule` initializers it expands to take Swift predicate closures, which the binding does not expose.
 
-This is an upstream ABI limitation, not a gap in the generator. Donation-tracking, parameter rules, and event-count rules built through the DSL are currently **not accessible from C#**. Tip registration, tip discovery, display, and dismissal (`Tips.configure`, `TipView`, `PopoverTipView`, `.invalidate(reason:)`, etc.) are all fully supported.
+Donation-tracking, parameter rules, and event-count rules are therefore **not accessible from C#**. Configuring TipKit (`Tips.Configure`), the status and invalidation types, display-frequency options, and UIKit presentation (`TipUIView`, `TipUIPopoverViewController`) all work from C#.
 
 ### Workaround
 
-If your tips do not rely on the DSL — i.e. they display unconditionally or their display rule is declared in Swift — the bindings cover every surface you need. For DSL-based rules, you can ship a tiny Swift companion target that publishes concrete `Tips.Rule` values as `public static let` properties; those are ordinary stored-property symbols and bind cleanly.
+If your tips do not need rules, or their rules are declared in Swift, the bindings cover every surface you need. For rules built with `#Rule`, you can ship a tiny Swift companion target that publishes concrete `Tips.Rule` values as `public static let` properties. Those are ordinary stored-property symbols and bind cleanly.
 
 ### Status
 
-Tracked as a permanent limitation. We will revisit if Apple exports stable symbols for the DSL in a future SDK, or if we add a C# source generator that emits a Swift shim target.
+Tracked as a permanent limitation. We will revisit if we add a C# source generator that emits a Swift shim target.
 
 ## How It Works
 

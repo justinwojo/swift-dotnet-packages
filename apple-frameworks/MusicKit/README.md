@@ -43,7 +43,7 @@ foreach (var variant in AudioVariantExtensions.AllCases)
 var dolby = AudioVariant.DolbyAtmos.GetDescription();
 ```
 
-`MusicItemCollection<T>` projects to a fully indexed C# collection (`Index`, `FormIndex`, `Distance`, indexed `index(_:offsetBy:)` are all concrete methods, not stubs).
+`MusicItemCollection<T>` projects to a fully indexed C# collection with concrete `Index`, `IndexAfter`, `IndexBefore`, `FormIndexAfter`, `FormIndexBefore`, and `Distance` methods.
 
 ## Documentation
 

@@ -4,11 +4,11 @@
 [Facebook iOS SDK](https://github.com/facebook/facebook-ios-sdk). A dependency of
 `SwiftBindings.Facebook.Core`.
 
-> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — the five-package map and every common flow; AEM's own direct surface (`AEMSettings`, `AEMReporter`) is covered under "FBAEMKit".
+> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — the five-package map and common flows. AEM's own direct API (`AEMReporter`) is covered under "FBAEMKit".
 
-Built from the official prebuilt `FBAEMKit.xcframework` (dynamic) at upstream v18.1.0.
+Built from the official prebuilt `FBAEMKit.xcframework` (dynamic) at upstream v18.1.1.
 
-Targets .NET 10 on iOS.
+Targets .NET 10 and .NET 11 on iOS.
 
 ## Documentation
 

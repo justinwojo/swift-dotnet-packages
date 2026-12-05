@@ -23,10 +23,12 @@ dotnet add package SwiftBindings.Apple.LiveCommunicationKit
 ```csharp
 using LiveCommunicationKit;
 
-// Inspect conversation actions exposed by the framework
-var startAction = new StartConversationAction();
-var endAction = new EndConversationAction();
-var muteAction = new MuteConversationAction();
+// Build conversation actions for one conversation
+var conversationId = Guid.NewGuid();
+using var remote = new Handle(Handle.Kind.PhoneNumber, "+15551234567");
+using var startAction = new StartConversationAction(conversationId, new[] { remote }, isVideo: false);
+using var muteAction = new MuteConversationAction(conversationId, isMuted: true);
+using var endAction = new EndConversationAction(conversationId);
 
 // Translation engine selection on a translating action
 var engine = SetTranslatingAction.TranslationEngine.Default;

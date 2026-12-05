@@ -52,7 +52,7 @@ using TipKit;
 The single most important fact: **you cannot define a `Tip` type in pure C#.** In Swift you write `struct MyTip: Tip { ... }`; that protocol conformance (and the result-builder rules it carries) is compiler-synthesized and has no C#-constructible equivalent. The binding instead gives you:
 
 - **`ITip`** — the projected `Tip` protocol. Because you can't define a Tip in pure C#, every `ITip` you hold in practice points at a Swift-backed `TipProxy` (the generated existential wrapper). On that proxy, `Id`, `Title`, and `Options` dispatch correctly via wrapper thunks. `Message` and `Image` throw `NotSupportedException` because their optional SwiftUI types aren't witness-dispatchable across the existential boundary (SB0003); access them on the concrete Swift conforming type. `Status` and `Invalidate(reason:)` are not part of the `ITip` interface — they live on the concrete Swift conforming type only; expose entry points from your Swift companion if you need them from C#.
-- **`AnyTip`** — a type-erased wrapper around an existing Swift tip, exposing read-only metadata (`Id`, `Title`, `Message`, `Image`, `Options`). It has no public constructor; you obtain one from Swift via `AnyTip.FromTipKit_AnyTip(...)`.
+- **`AnyTip`** — a type-erased wrapper around an existing Swift tip, exposing read-only metadata (`Id`, `Title`, `Message`, `Image`, `Actions`, `Rules`, `Options`) and `GetShouldDisplay()`. It has no public constructor, so you get one from your Swift code.
 
 So the supported pattern from C# is: **define your tips in a small Swift companion target, then drive configuration, display, donations, and presentation from C#.** Everything in the rest of this guide — datastore configuration, status enums, option/frequency types, donation time ranges, the UIKit presentation controller, actions, and errors — is fully usable from C#. The rule-builder DSL itself is the one piece that must originate in Swift.
 
@@ -72,12 +72,10 @@ catch (Exception ex)
     // Configure throws TipKitError.TipsDatastoreAlreadyConfigured if called twice.
 }
 
-// 2. Inspect a tip's current status. (`tip` is an ITip provided by your
+// 2. Read a tip's metadata. (`tip` is an ITip provided by your
 //    Swift companion target — see "The TipKit model in C#".)
 ITip tip = GetMyTipFromSwift();
-// Work with the type-erased metadata:
-using var anyTip = AnyTip.FromTipKit_AnyTip(/* a Swift AnyTip */);
-string title = anyTip.Title.ToString();
+string id = tip.Id;
 
 // 3. Compare status singletons / tags:
 if (Tips.Status.Available.Tag == Tips.Status.CaseTag.Available)
@@ -136,9 +134,9 @@ Tips.Configure(options);
 ```csharp
 public enum Tips.Status.CaseTag : uint
 {
-    Invalidated = 0,
-    Pending     = 1,
-    Available   = 2,
+    Invalidated,
+    Pending,
+    Available,
 }
 ```
 
@@ -171,14 +169,7 @@ Tips.Status a = Tips.Status.Available;
 Tips.Status inv = Tips.Status.Invalidated(Tips.InvalidationReason.TipClosed);
 ```
 
-`Tips.InvalidationReason` (plain `enum : int`):
-
-| Case | Value |
-|---|---|
-| `ActionPerformed` | 0 |
-| `DisplayCountExceeded` | 1 |
-| `DisplayDurationExceeded` | 2 |
-| `TipClosed` | 3 |
+`Tips.InvalidationReason` (plain `enum : int`) has the cases `ActionPerformed`, `DisplayCountExceeded`, `DisplayDurationExceeded`, and `TipClosed`. Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
 > **Invalidating a tip from C#** goes through the concrete tip's `Invalidate(reason:)`, which lives on your Swift conforming type and is not part of the `ITip` interface. Expose an invalidation entry point from your Swift companion if you need to invalidate programmatically from C#.
 
@@ -250,8 +241,8 @@ The other UIKit types are also bound for collection-view-based tip layouts:
 
 | Type | Base | |
 |---|---|---|
-| `TipUIPopoverViewController` | `UIKit.UIViewController` | present a tip as a popover; ctor takes `(ITip tip, object sourceItem, Action<Tips.Action> actionHandler)` |
-| `TipUIView` | `UIKit.UIView` | inline tip view; obtain via `TipUIView.FromTipKit_AnyTip(AnyTip)` |
+| `TipUIPopoverViewController` | `UIKit.UIViewController` | present a tip as a popover, constructed with `(ITip tip, IUIPopoverPresentationControllerSourceItem sourceItem, Action<Tips.Action> actionHandler)` |
+| `TipUIView` | `UIKit.UIView` | inline tip view (`new TipUIView(ITip tip)`) |
 | `TipUICollectionViewCell` | `UIKit.UICollectionViewCell` | `new TipUICollectionViewCell(CGRect frame)` |
 | `TipUICollectionReusableView` | `UIKit.UICollectionReusableView` | reusable supplementary view |
 
@@ -275,7 +266,7 @@ action =>
 var custom = new Tips.Action(
     id: "learn-more",
     handler: () => OpenHelp(),
-    label: () => /* Swift.SwiftUI.Text */);
+    label: () => /* a SwiftUI.Text */);
 ```
 
 ## Errors
@@ -302,12 +293,12 @@ catch (Exception ex)
 
 `TipKitError` supports value equality (`==`, `Equals`), but unlike `Tips.Status` it has no `CaseTag` discriminator (no `.Tag`, no `TryGet*` accessors) — its cases are exposed only via three static singleton properties (`InvalidPredicateValueType`, `MissingGroupContainerEntitlements`, `TipsDatastoreAlreadyConfigured`).
 
-`TipGroup` (root-level) bundles multiple tips with a presentation priority: `TipGroup.Priority` (`enum : int`) is `FirstAvailable = 0` or `Ordered = 1`.
+`TipGroup` (root-level) bundles multiple tips with a presentation priority: `TipGroup.Priority` (`enum : int`) is `FirstAvailable` or `Ordered`.
 
 ## Known limitations
 
 - **You cannot define a `Tip` in pure C#.** Conforming to the `Tip` protocol (and its synthesized rule/parameter machinery) requires Swift. From C# you get `ITip` (always backed by a Swift-resident proxy in practice) and `AnyTip` (read-only, no public ctor). Author tips in a small Swift companion target and drive everything else from C#.
-- **The `@Rule` / `Tips.Rule(...) { ... }` result-builder DSL is unreachable from C#.** Those entry points are `@_alwaysEmitIntoClient` in the Swift standard library — they're inlined into each Swift caller and export no stable ABI symbol, so there is no call target to bind. Donation-tracking, parameter rules, and event-count rules built through the DSL must be declared in Swift. (You can publish concrete `Tips.Rule` values as `public static let` from your Swift companion; ordinary stored-property symbols bind cleanly.) `Tips.Rule`, `Tips.RuleBuilder`, `Tips.ActionBuilder`, `Tips.OptionsBuilder`, and `Tips.GroupBuilder` are present as types but their builder methods are part of this DSL surface.
+- **The `#Rule` macro is unreachable from C#.** It is a Swift macro that the Swift compiler expands inside your Swift source, so there is no exported function behind it to call. The `Tips.Rule` initializers it expands to take Swift predicate closures, which the binding does not expose. Donation-tracking, parameter rules, and event-count rules built with `#Rule` must be declared in Swift. (You can publish concrete `Tips.Rule` values as `public static let` from your Swift companion, because ordinary stored-property symbols bind cleanly.) `Tips.Rule`, `Tips.RuleBuilder`, `Tips.ActionBuilder`, `Tips.OptionsBuilder`, and `Tips.GroupBuilder` are present as types, but their builder methods are part of this DSL surface.
 - **SwiftUI views are not bound.** `TipView` and `PopoverTipView` are detected only as SwiftUI bridge templates that require manual completion — they are *not* generated as usable C# types. Use the UIKit path (`TipUIPopoverViewController`, `TipUIView`) instead.
 - **Several `ITip` members are not dispatchable on Swift-backed `TipProxy` values.** On a `TipProxy` wrapping a Swift-side conforming type, `Id`, `Title`, and `Options` dispatch correctly via wrapper thunks. `Message` and `Image` throw `NotSupportedException` because their optional SwiftUI types aren't witness-dispatchable across the existential boundary (SB0003); access them on the concrete Swift type. `Status` and `Invalidate(reason:)` are not part of the `ITip` interface — they live only on the concrete conforming Swift type; expose them from your Swift companion if needed.
 
@@ -319,7 +310,7 @@ Generated types implement `ISwiftObject` / `IDisposable`. `using var` is the rec
 
 ```csharp
 using var limit = new Tips.DonationLimit(100);
-using var anyTip = AnyTip.FromTipKit_AnyTip(/* … */);
+using var maxDisplay = new Tips.MaxDisplayCount(3);
 ```
 
 - **Do not dispose static singletons.** `Tips.Status.Pending`, `Tips.DonationTimeRange.Week`, `Tips.ConfigurationOption.DisplayFrequency.Daily`, the `TipKitError` singletons, etc. are cached — treat them as shared values.

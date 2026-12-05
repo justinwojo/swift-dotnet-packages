@@ -2,7 +2,7 @@
 
 Native .NET bindings for Apple's [CryptoKit](https://developer.apple.com/documentation/cryptokit) framework — hashing, symmetric and authenticated encryption, key agreement, and signatures. These are not Objective-C proxy wrappers; they use .NET's native Swift interop for direct, high-performance calls into Swift APIs from C#.
 
-> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/CryptoKit)** — Swift→C# naming, authenticated encryption (AES-GCM/ChaChaPoly), hashing, HMAC, key agreement, ECDSA signatures, and the generic-overload caveats that decide which APIs are callable.
+> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/CryptoKit)** — Swift→C# naming, authenticated encryption (AES-GCM/ChaChaPoly), hashing, HMAC, key agreement, key derivation, and Ed25519 and ECDSA signatures.
 
 ## Installation
 
@@ -26,7 +26,11 @@ using System.Text;
 using CryptoKit;
 
 var data = Encoding.UTF8.GetBytes("hello");
-var digest = SHA256.Hash(data);
+
+using var hasher = new SHA256();
+hasher.Update(data);
+using SHA256Digest digest = hasher.FinalizeSwift();
+byte[] hash = digest.ToArray();
 ```
 
 ### Authenticated encryption (AES-GCM)
@@ -67,15 +71,7 @@ var sealedBox = AES.GCM.Seal(plaintext, key, aad);
 
 The primary AEAD round-trip (`AES.GCM` and `ChaChaPoly` `Seal`/`Open`) is verified end-to-end on both Mono JIT (simulator) and NativeAOT (device).
 
-A residual cluster of ancillary CryptoKit APIs are emitted as `[Obsolete("SB0001")]` stubs and are not callable from C# in this release:
-
-- HMAC constructor
-- Signature generation (P-256/P-384/P-521 ECDSA `signature(for:)`)
-- HPKE `Unwrap` / `Decapsulate` / `ExportSecret`
-- `AES.GCM.Open<TAD>` (the generic overload that takes authenticated-data of an arbitrary `DataProtocol` type)
-- The 3-argument `IsValidSignature(_:for:)` overload
-
-Tamper detection is exercised via wrong-key `Open` (which throws `authenticationFailure`) rather than the `SealedBox(nonce:ciphertext:tag:)` constructor (a Swift generic init the binding generator does not yet emit).
+CryptoKit's generic Swift methods have concrete `byte[]` and `Foundation.Data` overloads, which are the simplest to call from C#. A few Swift APIs have no C# equivalent, including the one-shot `hash(data:)` functions and `SharedSecret`'s `hkdfDerivedSymmetricKey` and `x963DerivedSymmetricKey`. The [usage guide](https://github.com/justinwojo/swift-dotnet-packages/wiki/CryptoKit#known-limitations) lists the alternatives.
 
 ## How It Works
 

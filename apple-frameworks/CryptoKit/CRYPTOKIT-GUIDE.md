@@ -34,34 +34,26 @@ dotnet add package SwiftBindings.Apple.CryptoKit
 using CryptoKit;
 ```
 
-> **Child namespaces aren't imported by `using CryptoKit;`.** CryptoKit's "caseless enum" namespaces (`AES`, `ChaChaPoly`, `Insecure`, `HPKE`, `P256`, `P384`, `P521`, `Curve25519`) project as **child namespaces** of `CryptoKit`, not as static types. `using CryptoKit;` brings in the top-level types (`SHA256`, `SymmetricKey`, …) but not those child namespaces. Reference them fully-qualified (`CryptoKit.AES.GCM`) or add a `using` alias:
->
-> ```csharp
-> using AES = CryptoKit.AES;
-> using ChaChaPoly = CryptoKit.ChaChaPoly;
-> using Insecure = CryptoKit.Insecure;
-> using P256 = CryptoKit.P256;
-> ```
+CryptoKit's caseless-enum namespaces (`AES`, `ChaChaPoly`, `Insecure`, `HPKE`, `P256`, `P384`, `P521`, `Curve25519`) project as static classes in the `CryptoKit` namespace, so `using CryptoKit;` is enough to write `AES.GCM`, `Insecure.SHA1` or `P256.Signing`.
 
 ## Naming conventions
 
 | Swift | C# | Rule |
 |---|---|---|
-| `func seal<Plaintext: DataProtocol>(...)` | `Seal(byte[] message, …)` / `Seal(Data message, …)` | generic methods get **concrete `byte[]` and `Foundation.Data` overloads**; the open-generic `Seal<TPlaintext>(...)` form is also emitted but uses the raw Swift calling convention and is marked `[Obsolete("SB0001")]` |
+| `func seal<Plaintext: DataProtocol>(...)` | `Seal(byte[] message, …)` / `Seal(Data message, …)` | generic methods have **concrete `byte[]` and `Foundation.Data` overloads** alongside the open-generic `Seal<TPlaintext>(...)` form |
 | `func finalize() -> Digest` | `FinalizeSwift()` | `finalize` is a reserved word in the runtime, so it is suffixed |
 | `enum CryptoKitError { case incorrectKeySize }` | `CryptoKitError` class with `.Tag` (a `CaseTag` enum) + static singletons | Swift enums project to a class with a `CaseTag`; payload-less cases are static properties (`CryptoKitError.IncorrectKeySize`) |
 | `init(rawValue:)` / `init(data:)` style | `SymmetricKey.FromData(...)`, `SymmetricKey.FromByteArray(...)` | failable / overloaded initializers become named `From…` static factories |
 | `var bitCount: Int` | `BitCount` (`int`) | properties are PascalCase |
 | `enum CryptoKitASN1Error: Int` (plain) | C# `enum : int` | plain Swift enums without payloads become ordinary C# enums |
 
-The headline rule for CryptoKit: **prefer the concrete `byte[]` / `Foundation.Data` overload of any method.** The open-generic overloads (`Seal<TPlaintext>`, `Open<TAuthenticatedData>`, `IsValidSignature<S,D>`, `Signature<D>`) are emitted only as `[Obsolete]` stubs and will not run.
+**Prefer the concrete `byte[]` and `Foundation.Data` overloads.** The open-generic overloads (`Seal<TPlaintext>`, `Open<TAuthenticatedData>`, `IsValidSignature<S,D>`, `Signature<D>`) are also available, but the concrete overloads are simpler to call and are what this guide uses.
 
 ## Quick start: authenticated encryption
 
 ```csharp
 using System.Text;
 using CryptoKit;
-using AES = CryptoKit.AES;
 
 // 1. Generate a fresh 256-bit key
 var key = new SymmetricKey(SymmetricKeySize.Bits256);
@@ -122,8 +114,6 @@ Both `AES.GCM` and `ChaChaPoly` are static classes exposing `Seal` and `Open`. T
 ### AES-GCM
 
 ```csharp
-using AES = CryptoKit.AES;
-
 var key = new SymmetricKey(SymmetricKeySize.Bits256);
 
 // Seal: message + key
@@ -155,23 +145,24 @@ SealedBox Seal(byte[] message, SymmetricKey key, byte[] authenticatedData);
 SealedBox Seal(byte[] message, SymmetricKey key, Foundation.Data authenticatedData);
 SealedBox Seal(Foundation.Data message, SymmetricKey key, byte[] authenticatedData);
 SealedBox Seal(Foundation.Data message, SymmetricKey key, Foundation.Data authenticatedData);
+SealedBox Seal(IEnumerable<byte> message, SymmetricKey key);
 ```
 
-Usable `Open` overload:
+`Open` overloads:
 
 ```csharp
 byte[] Open(AES.GCM.SealedBox sealedBox, SymmetricKey key);
+byte[] Open(AES.GCM.SealedBox sealedBox, SymmetricKey key, byte[] authenticatedData);
+byte[] Open(AES.GCM.SealedBox sealedBox, SymmetricKey key, Foundation.Data authenticatedData);
 ```
 
-> A nonce is generated automatically by these overloads. There is no usable `Seal(message, key, nonce)` overload (it is part of the obsolete generic surface). There is also no public `SealedBox(nonce:, ciphertext:, tag:)` constructor — to rebuild a box for `Open`, keep the `Combined` bytes and the same box instance, since reconstruction from raw parts is a Swift generic init the generator does not emit.
+> These `Seal` overloads generate a random nonce. To choose the nonce yourself, call the generic `Seal<TPlaintext>(message, key, nonce)` overload with an `AES.GCM.Nonce` (`new AES.GCM.Nonce()` or `AES.GCM.Nonce.FromByteArray(bytes)`). To rebuild a box for `Open`, pass the stored `Combined` bytes to `AES.GCM.SealedBox.FromByteArray(combined)`, or pass the separate parts to `AES.GCM.SealedBox.FromByteArrayByteArray(nonce, ciphertext, tag)`.
 
 ### ChaChaPoly
 
-Identical shape, in the `CryptoKit.ChaChaPoly` namespace:
+`ChaChaPoly` follows the same pattern, except that `Open` with authenticated data has only the generic `Open<TAuthenticatedData>` form:
 
 ```csharp
-using ChaChaPoly = CryptoKit.ChaChaPoly;
-
 var box = ChaChaPoly.Seal(plaintext, key);
 byte[] recovered = ChaChaPoly.Open(box, key);
 ```
@@ -210,6 +201,7 @@ hasher.Update(data);                 // Update(ReadOnlySpan<byte>)
 SHA256Digest digest = hasher.FinalizeSwift();
 
 string hex = digest.Description;     // hex string, e.g. "SHA256 digest: 2cf24d…"
+byte[] bytes = digest.ToArray();     // the 32 digest bytes
 ```
 
 Available hash functions and their digest types:
@@ -232,15 +224,13 @@ void Update(ReadOnlySpan<byte> bufferPointer);   // call repeatedly to stream
 TDigest FinalizeSwift();                          // produce the digest
 ```
 
-Digest types (`SHA256Digest`, …) implement `IDigest<T>`, value equality (`==`, `Equals`, `GetHashCode`), expose static `ByteCount`, and render as a hex string via `Description` / `ToString()`. They do not expose a raw `byte[]` accessor. Use `Description` for display, or hand the digest to one of `SymmetricKey`'s digest factories — `SymmetricKey.FromCryptoKitSHA256Digest(digest)` and its SHA-384/SHA-512/SHA-3 siblings — which wrap the digest's bytes as key material (see [Symmetric keys](#symmetric-keys)). No generated member signs a digest: Ed25519 signing takes `byte[]` / `Foundation.Data`, and the P-curve `Signature` members are open generics marked `[Obsolete("SB0001")]` (see [Digital signatures](#digital-signatures)).
+Digest types (`SHA256Digest`, …) implement `IDigest<T>` and value equality (`==`, `Equals`, `GetHashCode`), expose static `ByteCount`, and render as a hex string via `Description` or `ToString()`. `ToArray()` returns the digest bytes. You can also pass a digest to one of `SymmetricKey`'s digest factories, such as `SymmetricKey.FromCryptoKitSHA256Digest(digest)`, to wrap its bytes as key material (see [Symmetric keys](#symmetric-keys)), or to a P-curve signing key's `Signature(digest)` overload (see [Digital signatures](#digital-signatures)).
 
 > `Insecure.MD5` and `Insecure.SHA1` are intentionally namespaced under `Insecure` because they are cryptographically broken. Use them only for non-security interop (e.g. matching a legacy checksum), never for new security work.
 
 ## Message authentication (HMAC)
 
-HMAC is exposed as **static helpers per hash function**, on the extension classes `HMACSHA256CsmExtensions`, `HMACSHA384CsmExtensions`, and `HMACSHA512CsmExtensions`. Both the one-shot path and the incremental builder are reachable through these classes: the CSM (concrete-specialization) engine monomorphizes `HMAC<H>` into per-hash factories — `HMACSHA256CsmExtensions.FromSHA256(key)`, `HMACSHA384CsmExtensions.FromSHA384(key)`, etc. — that hand you a real `HMAC<H>` to feed with `Update`. You can also construct `HMAC<H>` directly with `new HMAC<SHA256>(key)` (same simulator-only NativeAOT caveat as the `From{Hash}` factories — see below).
-
-> **Simulator only (incremental path).** The `From{Hash}` → `Update` → `Finalize` path works on the simulator (Mono JIT) but currently **throws on a NativeAOT device build** — resolving the `HashFunction` protocol conformance descriptor triggers a `dlopen("@rpath/CryptoKit.framework/CryptoKit")` call that fails because CryptoKit is an Apple system framework at `/System/Library/Frameworks`, not bundled in the app's `@rpath` (`TypeInitializationException` → `SwiftRuntimeException: Unable to load library`). The **one-shot** `AuthenticationCode(...)` helpers below work on both simulator and device. Tracked in `apple-framework-gaps/05-residual-gaps.md`; prefer the one-shot helpers for shipped device code.
+HMAC is exposed as **static helpers per hash function**, on the extension classes `HMACSHA256CsmExtensions`, `HMACSHA384CsmExtensions`, `HMACSHA512CsmExtensions`, and their SHA-3 and `Insecure` counterparts. Both the one-shot path and the incremental builder are reachable through these classes. The `From{Hash}` factories, such as `HMACSHA256CsmExtensions.FromSHA256(key)`, return an `HMAC<H>` to feed with `Update`. You can also construct one directly with `new HMAC<SHA256>(key)`.
 
 ```csharp
 using CryptoKit;
@@ -265,22 +255,21 @@ Each `HMACSHA{256,384,512}CsmExtensions` class provides:
 | `AuthenticationCode(Foundation.Data data, SymmetricKey key)` | `HashedAuthenticationCode<H>` | |
 | `IsValidAuthenticationCode(byte[] code, byte[] data, SymmetricKey key)` | `bool` | verify raw MAC bytes |
 | `IsValidAuthenticationCode(Foundation.Data code, …)` | `bool` | several `code`-type overloads (`byte[]`, `Data`, `SymmetricKey`, the `*Digest` types) |
-| `From{Hash}(SymmetricKey key)` | `HMAC<H>` | construct the incremental builder (`FromSHA256`, `FromSHA384`, …) — **simulator only** (throws on NativeAOT device; see note above) |
-| `Update(HMAC<H> self, byte[] data)` | `void` | incremental update; call repeatedly |
-| `Finalize(HMAC<H> self)` | `HashedAuthenticationCode<H>` | finish and return the MAC |
+| `From{Hash}(SymmetricKey key)` | `HMAC<H>` | construct the incremental builder (`FromSHA256`, `FromSHA384`, …) |
+| `Update(HMAC<H> self, byte[] data)` | `void` | incremental update (also takes `Foundation.Data`), call repeatedly |
+| `FinalizeSwift(HMAC<H> self)` | `HashedAuthenticationCode<H>` | finish and return the MAC |
 
 The incremental flow mirrors Swift's `var h = HMAC<SHA256>(key:); h.update(data:); h.finalize()`:
 
 ```csharp
-// Simulator-only incremental path (use the one-shot AuthenticationCode on device)
-var hmac = HMACSHA256CsmExtensions.FromSHA256(key);
-HMACSHA256CsmExtensions.Update(hmac, message[..20]);   // static-call form avoids
-HMACSHA256CsmExtensions.Update(hmac, message[20..]);   // clashing with object.Finalize
-HashedAuthenticationCode<SHA256> mac = HMACSHA256CsmExtensions.Finalize(hmac);
+using var hmac = HMACSHA256CsmExtensions.FromSHA256(key);
+HMACSHA256CsmExtensions.Update(hmac, message[..10]);
+HMACSHA256CsmExtensions.Update(hmac, message[10..]);
+HashedAuthenticationCode<SHA256> mac = HMACSHA256CsmExtensions.FinalizeSwift(hmac);
 // byte-identical to HMACSHA256CsmExtensions.AuthenticationCode(message, key)
 ```
 
-`HashedAuthenticationCode<H>` is `IDisposable` and does not expose a raw-bytes accessor directly; to verify, feed the received MAC bytes into the matching `IsValidAuthenticationCode(byte[] code, …)` overload rather than comparing bytes yourself.
+`HashedAuthenticationCode<H>` is `IDisposable`, and `ToArray()` returns the MAC bytes. To verify a received MAC, pass its bytes to the matching `IsValidAuthenticationCode(byte[] code, …)` overload rather than comparing bytes yourself.
 
 ## Key agreement
 
@@ -330,20 +319,21 @@ using SymmetricKey sessionKey = HKDFSHA256CsmExtensions.DeriveKey(
 
 `SymmetricKey.FromCryptoKitSharedSecret(secret)` on its own is **not** a substitute for that second step. It hands back the raw ECDH output as key material — no salt, no context string, no chosen output length — and for P-384/P-521 the raw secret is 48/66 bytes, which is not an AES key size at all. Feed it to HKDF before using it to encrypt.
 
-There is no projected X9.63 KDF, and there is no way to write one over these objects: the agreement output stays inside `SharedSecret`/`SymmetricKey`, and neither exposes its bytes to C# (`SharedSecret` projects `Description`, equality and `Dispose`; `SymmetricKey` projects `BitCount`, the factories above and `Dispose`). If you need X9.63 specifically — to interoperate with an existing protocol, say — do the key agreement on the .NET side instead, where the raw agreement output is reachable: `System.Security.Cryptography.ECDiffieHellman` exposes `DeriveRawSecretAgreement` for the NIST P-curves, and a KDF of your choice can run over that.
+There is no projected X9.63 KDF. `SharedSecret.ToArray()` returns the raw agreement output, so if you need X9.63 to interoperate with an existing protocol, you can run your own implementation over those bytes.
 
 ## Key derivation (HKDF)
 
 HKDF is projected the same way HMAC is: the CSM engine monomorphizes `HKDF<H>` into a static extension class per hash function — `HKDFSHA256CsmExtensions`, `HKDFSHA384CsmExtensions`, `HKDFSHA512CsmExtensions`, `HKDFSHA3_256CsmExtensions`, `HKDFSHA3_384CsmExtensions`, `HKDFSHA3_512CsmExtensions`, plus `HKDFCryptoKit_Insecure_SHA1CsmExtensions` and `HKDFCryptoKit_Insecure_MD5CsmExtensions` for legacy interop. `HKDF<H>` itself carries no callable members beyond `Payload`/`Dispose` — use the extension classes.
 
-Each class exposes the same four `DeriveKey` overloads (RFC 5869 extract-then-expand, requires iOS 14 / macOS 11 / tvOS 14 / watchOS 7):
+Each class exposes the same key derivation overloads (RFC 5869 extract-then-expand, requires iOS 14 / macOS 11 / tvOS 14 / watchOS 7):
 
 | Member | |
 |---|---|
-| `DeriveKey(SymmetricKey ikm, byte[] salt, byte[] info, nint outputByteCount)` | full form |
-| `DeriveKey(SymmetricKey ikm, Data salt, Data info, nint outputByteCount)` | `Foundation.Data` form |
-| `DeriveKey(SymmetricKey ikm, byte[] info, nint outputByteCount)` | empty salt |
-| `DeriveKey(SymmetricKey ikm, nint outputByteCount)` | empty salt and empty info |
+| `DeriveKey(SymmetricKey inputKeyMaterial, byte[] salt, byte[] info, nint outputByteCount)` | full form |
+| `DeriveKey(SymmetricKey inputKeyMaterial, Data salt, Data info, nint outputByteCount)` | `Foundation.Data` form (mixed `byte[]` and `Data` forms exist too) |
+| `DeriveKey(SymmetricKey inputKeyMaterial, byte[] info, nint outputByteCount)` | empty salt |
+| `DeriveKeyInputKeyMaterialSaltOutputByteCount(SymmetricKey inputKeyMaterial, byte[] salt, nint outputByteCount)` | empty info |
+| `DeriveKey(SymmetricKey inputKeyMaterial, nint outputByteCount)` | empty salt and empty info |
 
 ```csharp
 using var ikm = SymmetricKey.FromByteArray(inputKeyMaterial);
@@ -356,21 +346,28 @@ using SymmetricKey key = HKDFSHA256CsmExtensions.DeriveKey(
 
 The `expand` and `extract` entry points of `HKDF<H>` are not projected on their own (same associated-type constraint), so a protocol that needs a bare PRK expansion has to be built from HMAC instead.
 
-This package's tests derive against RFC 5869 test cases 1 and 3 and run the ECDH → HKDF → AES-GCM route above on the iOS simulator; the derived octets are compared with .NET's own `System.Security.Cryptography.HKDF`. A device (NativeAOT) build is not covered by those tests — the incremental `HMAC<H>` builder hits a CSM conformance-descriptor load there (see [Known limitations](#known-limitations)), and whether the HKDF specializations resolve on that path has not been exercised here.
 
 ## Digital signatures
 
-**Ed25519 signing via `Curve25519.Signing` is the usable path from C# today.** ECDSA on the `Signing` nested classes of `P256`, `P384`, and `P521` is **not** callable: `signature(for:)` and `isValidSignature(_:for:)` are generic over Swift's `DataProtocol`, and for the P-curves the generator emits only the open-generic forms, marked `[Obsolete("SB0001")]`:
+ECDSA signing on the `Signing` nested classes of `P256`, `P384`, and `P521` and Ed25519 signing on `Curve25519.Signing` both have concrete overloads.
+
+For the P-curves, `Signature(...)` takes `byte[]`, `Foundation.Data` or a digest (`SHA256Digest`, `SHA384Digest`, and so on) and returns an `ECDSASignature`. The public key's `IsValidSignature(signature, ...)` takes the same argument types.
 
 ```csharp
-// Emitted, but NOT callable — no witness wiring, and the compiler flags SB0001:
-public ECDSASignature Signature<D>(D data);
-public bool IsValidSignature<D>(ECDSASignature signature, D data);
+using var signingKey = new P256.Signing.PrivateKey();
+byte[] message = Encoding.UTF8.GetBytes("sign me");
+
+using var signature = signingKey.Signature(message);
+byte[] der = signature.DerRepresentation;   // or RawRepresentation
+bool ok = signingKey.PublicKey.IsValidSignature(signature, message);
+
+// Rebuild a received signature from its bytes
+using var received = Swift.CryptoKit.P256.Signing.ECDSASignature.FromDerRepresentation(der);
 ```
 
-No closed `byte[]` / `Foundation.Data` / `*Digest` overload is emitted for either member on `P256`, `P384` or `P521`, and there is no way to build an `ECDSASignature` from raw bytes, so a P-curve signature cannot be produced or verified from C#. This package's test app carries an explicit skip for the P-curve sign/verify known-answer test naming that gap; the only P-curve surface it exercises is key generation and public-key serialization.
+The signature types are `Swift.CryptoKit.P256.Signing.ECDSASignature` and its P-384 and P-521 counterparts, supplied by the shared `SwiftBindings.Apple` package. `RawRepresentation` and `DerRepresentation` return the signature bytes, and `FromRawRepresentation` and `FromDerRepresentation` rebuild a signature from bytes. This package's tests cover P-curve key generation and serialization but do not yet run a P-curve sign and verify round trip.
 
-P-curve members that **are** usable:
+Other P-curve signing key members:
 
 | Member | Type | |
 |---|---|---|
@@ -379,10 +376,6 @@ P-curve members that **are** usable:
 | `.RawRepresentation` | `byte[]` | serialize the private key |
 | `pub.RawRepresentation` / `.CompressedRepresentation` / `.X963Representation` / `.DerRepresentation` / `.PemRepresentation` | `byte[]` / `string` | serialize the public key |
 | `…Signing.PrivateKey.FromByteArray(byte[])` / `.FromData(Data)` | `…Signing.PrivateKey` | import a private key |
-
-> The `ECDSASignature` type lives at `Swift.CryptoKit.P256.Signing.ECDSASignature` (it is supplied by the shared `SwiftBindings.Apple` supplement). It is reachable as a type name, but nothing in the generated P-curve surface produces or consumes one through a callable member.
-
-If you need ECDSA over a P-curve from C#, the options are to sign with Ed25519 instead, or to reach for `System.Security.Cryptography.ECDsa` on the .NET side (which can import the same `X963Representation` / `DerRepresentation` bytes CryptoKit hands out).
 
 **Curve25519/Ed25519 signing and verification** are both available as concrete `byte[]` / `Foundation.Data` overloads — `Signature(...)` returns `byte[]` (the raw Ed25519 signature) rather than a typed `ECDSASignature`, and those bytes go straight back into `IsValidSignature(byte[] signature, byte[] data)`:
 
@@ -403,15 +396,17 @@ Throwing CryptoKit calls surface as a Swift error projected through `CryptoKitEr
 ```csharp
 public enum CryptoKitError.CaseTag : uint
 {
-    UnderlyingCoreCryptoError = 0,
-    IncorrectKeySize          = 1,
-    IncorrectParameterSize    = 2,
-    AuthenticationFailure     = 3,
-    WrapFailure               = 4,
-    UnwrapFailure             = 5,
-    InvalidParameter          = 6,
+    UnderlyingCoreCryptoError,
+    IncorrectKeySize,
+    IncorrectParameterSize,
+    AuthenticationFailure,
+    WrapFailure,
+    UnwrapFailure,
+    InvalidParameter,
 }
 ```
+
+Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
 Static singletons and helpers:
 
@@ -430,24 +425,17 @@ When a call like `AES.GCM.Open` fails authentication, catch the thrown exception
 
 ## Known limitations
 
-The generator emits the **concrete `byte[]` / `Foundation.Data` overloads** of CryptoKit's generic methods, which cover the common path. The open-generic forms and a few constructors are emitted only as `[Obsolete("SB0001")]` stubs — they will produce a compiler warning and will not run correctly. Avoid:
+This package provides **concrete `byte[]` and `Foundation.Data` overloads** for CryptoKit's generic methods, covering the common cases. A few Swift APIs are not bound:
 
-- **The generic AEAD overloads** — `AES.GCM.Seal<TPlaintext>(...)`, `AES.GCM.Open<TAuthenticatedData>(...)`, and the ChaChaPoly equivalents. Use the non-generic `byte[]` / `Data` overloads instead (these work).
-- **`HMAC<H>` incremental builder on device** — the `HMACSHA{256,384,512}CsmExtensions.From{Hash}(key)` factories and the `Update`/`Finalize` flow work **on the simulator** (Mono JIT). On a NativeAOT device build, resolving the `HashFunction` protocol conformance descriptor triggers a `dlopen("@rpath/CryptoKit.framework/CryptoKit")` call that fails because CryptoKit is an Apple system framework at `/System/Library/Frameworks`, not bundled in the app's `@rpath`; the result is a `TypeInitializationException` on the first CSM call. For device code use the one-shot `AuthenticationCode(...)` helpers. (See HMAC section / `apple-framework-gaps/05-residual-gaps.md`.)
-- **P-curve ECDSA sign and verify** — on `P256`/`P384`/`P521`, `Signature<D>(data)` and `IsValidSignature<D>(signature, data)` are emitted **only** as the open-generic `[Obsolete("SB0001")]` forms, with no closed `byte[]` / `Data` / `*Digest` overload and no way to construct an `ECDSASignature` from bytes. P-curve signing is therefore unreachable from C#; the P-curve key types are still usable for key generation, serialization and key agreement. `Curve25519.Signing` (Ed25519) has the concrete overloads and works.
-- **`SealedBox` reconstruction from parts** — there is no public `SealedBox(nonce:ciphertext:tag:)` initializer (a Swift generic init). Persist `box.Combined` and keep the box, rather than rebuilding one from raw nonce/ciphertext/tag.
 - **One-shot `static func hash(data:)`** on the hash functions — not projected. Use the incremental `new SHA256()` → `Update` → `FinalizeSwift()` flow.
 - **`SharedSecret.hkdfDerivedSymmetricKey` / `.x963DerivedSymmetricKey`** — not projected (both constrain a protocol with associated types). HKDF itself **is** reachable through `HKDFSHA*CsmExtensions.DeriveKey(...)`: convert the secret with `SymmetricKey.FromCryptoKitSharedSecret(secret)` and pass it as the input key material, with your own salt, info and output length (see [Key derivation (HKDF)](#key-derivation-hkdf)). The raw conversion on its own is key material, not a derived key. X9.63 has no projected equivalent.
-- **HPKE `Sender` / `Recipient` initializers (construction blocked)** — `HPKE.Sender` and `HPKE.Recipient` cannot be constructed from C#. Their initializers all require method-own generic type parameters (constraints over `HPKEDiffieHellmanPublicKey` / `HPKEKEMPublicKey` etc.) — a language limitation C# cannot satisfy. The instance methods (`Sender.Seal(byte[])`, `Sender.Seal(byte[], byte[])`, `Sender.ExportSecret(byte[], nint)`, `Recipient.Open(byte[])`, `Recipient.Open(byte[], byte[])`, `Recipient.ExportSecret(byte[], nint)`) and the `Sender.EncapsulatedKey` property **are** emitted as concrete `byte[]` / `Foundation.Data` overloads, but they are unreachable because no constructor exists to produce a `Sender` or `Recipient` from C#.
-- **`AES.KeyWrap.Unwrap<TWrappedKey>`** generic form — obsolete. Concrete `Unwrap(byte[], …)` / `Unwrap(Data, …)` overloads are emitted and work.
-- **KEM `Decapsulate`** — **reachable**, unlike the generic-only members above: `MLKEM768.PrivateKey.Decapsulate(byte[] encapsulated)` / `Decapsulate(Data encapsulated)` (and the equivalent on `MLKEM1024` and the Secure Enclave KEM key types) are emitted as concrete overloads by the CSM engine, and the receiver (`new MLKEM768.PrivateKey()`) has a public parameterless constructor, so the call has both a subject and an argument type C# can supply. This package's test app does not currently exercise a KEM encapsulate/decapsulate round trip.
 
-What is actually exercised: this package ships a test app that runs the `byte[]` / `Foundation.Data` paths shown here — hashing, AES-GCM and ChaChaPoly seal/open, HMAC one-shot and incremental, HKDF derivation against RFC 5869 vectors, ECDH key agreement, Ed25519 sign/verify, ML-DSA-65 sign/verify, and P-curve key generation and serialization — on the iOS simulator, with known-answer vectors cross-checked against `System.Security.Cryptography` where a comparable BCL primitive exists. Treat the snippets in this guide as those paths and nothing more:
+KEM decapsulation is available as concrete overloads (`MLKEM768.PrivateKey.Decapsulate(byte[] encapsulated)`, `Decapsulate(Data encapsulated)`, and the matching overloads on `MLKEM1024` and the Secure Enclave KEM key types), and `new MLKEM768.PrivateKey()` creates a key. This package's tests do not yet run a KEM encapsulate-and-decapsulate round trip.
 
-- The **incremental `HMAC<H>` builder** is simulator-covered; on a device (NativeAOT) build the CSM conformance-descriptor load described above fails, and the test app records that as a known gap rather than a pass. Use the one-shot `AuthenticationCode(...)` helpers there.
-- The **HPKE `Sender`/`Recipient`** constructors are unreachable on every platform, so nothing downstream of them is exercised.
-- **P-curve ECDSA sign/verify** is not callable and carries an explicit skip in the test app.
-- Members not listed above — including the HKDF specializations on a device build — simply have not been run here, which is not the same as knowing they fail.
+The package's test suite runs the `byte[]` and `Foundation.Data` paths on the iOS simulator and on a physical device: hashing, AES-GCM and ChaChaPoly seal and open, one-shot and incremental HMAC, HKDF derivation (RFC 5869 vectors), ECDH key agreement, Ed25519 and ML-DSA-65 sign and verify, and P-curve key generation and serialization, cross-checked against `System.Security.Cryptography` where an equivalent exists. Gaps in test coverage:
+
+- **P-curve ECDSA sign and verify** and **HPKE** `Sender` / `Recipient` round trips are not exercised by these tests.
+- Other bound members have not been runtime-tested by this package yet.
 
 ## Memory & threading
 

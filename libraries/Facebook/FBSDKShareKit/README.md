@@ -5,13 +5,13 @@
 `ShareLinkContent`, `ShareDialog`, `SharePhotoContent`, `ShareVideoContent`, `Hashtag`,
 `MessageDialog`, and share buttons.
 
-> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — building share content, presenting `ShareDialog`/`MessageDialog`, handling results via `ISharingDelegate`, and the two `ShareDialog` members that are not callable.
+> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — building share content, presenting `ShareDialog`/`MessageDialog`, handling results via `ISharingDelegate`, and the `ShareContent` getter that can't be read.
 
 Depends on `SwiftBindings.Facebook.Core`.
 
-Built from the official prebuilt `FBSDKShareKit.xcframework` (dynamic) at upstream v18.1.0.
+Built from the official prebuilt `FBSDKShareKit.xcframework` (dynamic) at upstream v18.1.1.
 
-Targets .NET 10 on iOS.
+Targets .NET 10 and .NET 11 on iOS.
 
 ## Documentation
 

@@ -26,10 +26,10 @@ using StripeConnect;
 var options = new AccountCollectionOptions();
 
 // Customise embedded-component appearance
-var appearance = new EmbeddedComponentManager.Appearance();
-var typography = new EmbeddedComponentManager.Appearance.TypographyType();
-var colors = new EmbeddedComponentManager.Appearance.ColorsType();
-var corner = new EmbeddedComponentManager.Appearance.CornerRadiusType();
+var appearance = EmbeddedComponentManager.Appearance.Default;
+var typography = new EmbeddedComponentManager.Appearance.TypographyInfo();
+var colors = new EmbeddedComponentManager.Appearance.ColorsInfo();
+var corner = new EmbeddedComponentManager.Appearance.CornerRadiusInfo();
 ```
 
 ## Documentation

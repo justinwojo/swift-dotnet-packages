@@ -28,10 +28,10 @@ dotnet add package SwiftBindings.Mappedin
 
 | | |
 |---|---|
-| Target framework | `net10.0-ios` (single TFM) |
+| Target framework | `net10.0-ios` or `net11.0-ios` (iOS only) |
 | Minimum OS | iOS 15.0 |
 | SDK | .NET 10.0+, built on a macOS host |
-| Upstream | Mappedin iOS SDK **6.7.0** ([MappedIn/ios](https://github.com/MappedIn/ios)) |
+| Upstream | Mappedin iOS SDK **6.9.0** ([MappedIn/ios](https://github.com/MappedIn/ios)) |
 
 You also need a Mappedin developer account: a **key**, a **secret**, and a **map id**. Get them from the [Mappedin developer dashboard](https://developer.mappedin.com/docs/overview). The NuGet package ships the binding metadata and the Mappedin-licensed xcframework; usage is governed by Mappedin's terms.
 
@@ -40,18 +40,18 @@ Usings you will typically need:
 ```csharp
 using Mappedin;          // the generated binding namespace (module-level, not Swift.Mappedin)
 using Swift;             // SwiftResult, SwiftOptional, SwiftArray
-using Swift.Runtime;     // ExistentialContainer0/1
+using Swift.Runtime;     // ExistentialContainer0
 using UIKit;             // hosting the map view
 ```
 
 ## Naming and translation conventions
 
-**Async completion handlers become `Action<SwiftResult<…>>`.** Swift's `(Result<T, Error>) -> Void` completions surface as a trailing `Action` parameter. The failure side is always `ExistentialContainer1` — a boxed Swift `Error` existential with no readable message from C#, so treat failures as opaque:
+**Async completion handlers become `Action<SwiftResult<…>>`.** Swift's `(Result<T, Error>) -> Void` completions surface as a trailing `Action` parameter. The failure side is `Swift.Foundation.AnyError`, which wraps the Swift `Error`. Its `LocalizedDescription` gives you Swift's description of the error:
 
 ```csharp
 mapView.CurrentFloor(result =>
 {
-    if (!result.IsSuccess) { /* opaque Swift Error */ return; }
+    if (!result.IsSuccess) { Console.WriteLine(result.Failure.LocalizedDescription); return; }
     Floor? floor = result.Success;       // SwiftOptional<Floor> converts implicitly to Floor?
     Console.WriteLine(floor?.Name);
 });
@@ -128,7 +128,6 @@ public sealed class MapScreen : UIViewController
             secret: "mis_…",
             mapId: "your-map-id");
 
-#pragma warning disable SB0001    // see Known limitations
         _mapView!.GetMapData(options, result =>
         {
             if (!result.IsSuccess) return;
@@ -136,7 +135,6 @@ public sealed class MapScreen : UIViewController
             using var show = new Show3DMapOptions();      // all defaults
             _mapView.Show3dMap(show, _ => { /* map is rendered */ });
         });
-#pragma warning restore SB0001
     }
 
     protected override void Dispose(bool disposing)
@@ -151,7 +149,7 @@ public sealed class MapScreen : UIViewController
 
 `Show3DMapOptions` accepts `initialFloor`, `bearing`, `pitch`, `zoomLevel`, `preloadFloors`, `screenOffsets`, `outdoorView`, `style`, `shadingAndOutlines` and more, all optional.
 
-Two non-obsolete alternatives to `GetMapData` exist if you cache map data yourself: `HydrateMapData(backup, options, onResult)` and `HydrateMapDataFromURL(url, onResult)`.
+Two alternatives to `GetMapData` exist if you cache map data yourself: `HydrateMapData(backup, options, onResult)` and `HydrateMapDataFromURL(url, onResult)`.
 
 ## Floors and floor stacks
 
@@ -209,12 +207,14 @@ using var here = mapView.CreateCoordinate(43.6532, -79.3832, floorId: "floor-1")
 
 mapView.MapData.Query.At(here, r =>
 {
-    foreach (var hit in r.Success ?? default!) { /* QueryAtResult payload enum */ }
+    SwiftArray<QueryAtResult>? hits = r.Success;
+    foreach (var hit in hits ?? Enumerable.Empty<QueryAtResult>()) { /* QueryAtResult payload enum */ }
 });
 
 mapView.MapData.Query.Nearest(here, new[] { MapDataType.Space, MapDataType.PointOfInterest }, null, r =>
 {
-    foreach (var near in r.Success ?? default!)
+    SwiftArray<FindNearestResult>? nearest = r.Success;
+    foreach (var near in nearest ?? Enumerable.Empty<FindNearestResult>())
         if (near.Feature.TryGetSpace(out var space))
             Console.WriteLine($"{space.Name} — {near.Distance:F1}m");
 });
@@ -352,31 +352,23 @@ Blue Dot events use the same bridge pattern as map events, via `BlueDotEvents.Po
 
 ## Known limitations
 
-**`SB0001` stubs.** 20 members across the module are emitted as `[Obsolete(DiagnosticId = "SB0001")]`: *"No `@_cdecl` wrapper or native thunk available. P/Invoke calling convention may not match Swift ABI."* They compile with a warning and may or may not behave correctly at runtime.
+**`SB0001` stubs.** Nine members in this package are marked with `[Obsolete(DiagnosticId = "SB0001")]`. They compile with a warning and may not work reliably at runtime.
 
-They share a shape: **a Swift collection, dictionary or protocol-existential parameter (`IEnumerable<T>`, `IDictionary<…>`, `IAnchorable`, `IGetMapDataOptions`) alongside a completion closure.** Where the same member also has an overload carrying an options argument, that longer overload is *not* stubbed — so the usual workaround is simply to call the longer form and pass `null` for options. All 20, grouped:
+Each one takes a collection, dictionary, or protocol parameter (`IEnumerable<T>`, `IDictionary<…>`, or `IGeoJSONData`) alongside a completion callback. When an overload also accepts an options parameter, that longer overload is not stubbed, so pass `null` for options instead. All nine are grouped below:
 
 | Member | Workaround |
 |---|---|
-| `MapView.GetMapData(IGetMapDataOptions, …)` | none — it is the only credential entry point; suppress `SB0001` and validate on device. `HydrateMapData` / `HydrateMapDataFromURL` avoid it if you cache map data yourself. |
-| `MapViewController.GetMapData` / `.Show3dMap` (dictionary overloads) | use the `MapView` equivalents |
-| `MapData.GetDirections` — the three-argument collection overloads | call the four-argument form and pass `options: null` |
+| `MapData.GetDirections` (3-arg collection overloads) | call the 4-arg form, passing `options: null` |
 | `MapData.GetDirectionsMultiDestination` (3-arg) | call the 4-arg form, passing `options: null` |
 | `MapData.GetGeoJSON` | read `Space.GeoJSON` / `Feature` properties directly |
 | `Query.Nearest(origin, include, onResult)` (3-arg) | call `Nearest(origin, include, options, onResult)` with `options: null` |
 | `MapView.Tween` | drive animation via `AnimateState` / `Camera.AnimateTo` |
-| `Markers.SetPosition` | `Markers.AnimateTo(marker, target, options, onResult)` |
 | `Camera.GetFocusOnTransform(IEnumerable<FocusTarget>, …)` | use `Camera.FocusOn` and read the camera back with `Bearing` / `Center` / `ZoomLevel` |
 | `Icons.GetByTags(IEnumerable<string>, …)` | `Icons.GetByType(type, onResult)` |
-| `Image3D.Add(IAnchorable, string, AddImageOptions, …)` | none — suppress and validate on device |
-| `Text3D.Remove(IEnumerable<Text3DView>)` / `Remove(IEnumerable<string>)` | remove one at a time via the single-target overloads |
-| `Analytics.Capture` / `Analytics.UpdateState` (dictionary overloads) | none |
-| `Style.SetFromStyleCollection` | pass style through `Show3DMapOptions.style` |
-| `BlueDot.Off<T>(BlueDotEvent<T>)` | unsubscribe through `mapView.View.Off(eventName)` instead |
 
 **Closure-typed APIs are not bound at all.** The generator skips members whose Swift signature takes non-trivial closure parameters. Missing entirely:
 
-- `MapView.on` / `MapData.on` / `BlueDot.on` — typed event subscription. (`BlueDot.Off<T>` *is* emitted, but only as an `SB0001` stub, and there is no matching `on` to pair it with.) Use the `MapViewController.On(eventName, Action<object?>)` bridge + `FromBridgeData` pattern shown above.
+- **`MapView.on` / `MapData.on` / `BlueDot.on`** — typed event subscription. (`BlueDot.Off<T>` is bound, but there is no matching `on` to pair it with.) Use the `MapViewController.On(eventName, listener)` bridge and `FromBridgeData` pattern shown above.
 - **`MapData.getByType`, `getById`, `getByExternalId`** — the vendor's canonical way to enumerate spaces and POIs. This is the biggest gap: you cannot walk the full map graph from C#. Reach features via `GetInView`, `Search.Query`, `Query.At` / `Query.Nearest`, or click payloads instead.
 
 **Bridge-typed values.** Some options and results surface as `IReadOnlyDictionary<string, object>` / `ExistentialContainer0` rather than typed models. The `MapView.Builders` helpers (`AccessToken`, `GetMapDataOptionsFromKeys`, `Show3dMapOptions`, …) build those dictionaries, but note they return `IReadOnlyDictionary` while `MapViewController.GetMapData` expects `IDictionary` — wrap with `new Dictionary<string, object>(builderResult)` if you go that route. Prefer the typed `GetMapDataWithCredentialsOptions` / `Show3DMapOptions` path.
@@ -385,7 +377,7 @@ They share a shape: **a Swift collection, dictionary or protocol-existential par
 
 - Types implementing `ISwiftObject` are `IDisposable`. Use `using var` for transient values (`Coordinate`, `NavigationTarget`, option objects) and dispose the `MapView` when the hosting controller goes away. Double-`Dispose` is safe.
 - Do **not** dispose objects you have handed to the SDK and still need — e.g. a `Marker` you intend to move later, or a `Directions` you are about to draw.
-- `MapViewController` members are annotated `[SwiftMainActor]` and assert the main thread — `On`, `Off`, `LoadBridge`, `CallMapView`, extension registration. Completion callbacks are invoked from the bridge; marshal to the UI thread (`UIApplication.SharedApplication.InvokeOnMainThread`) before touching UIKit or the controller.
+- `MapViewController` members such as `On`, `Off`, `LoadBridge`, `CallMapView`, and extension registration are annotated with `[SwiftMainActor]`. Call them on the main thread, as the package does not check the thread at runtime. Completion callbacks are invoked from the bridge, so marshal to the UI thread with `UIApplication.SharedApplication.InvokeOnMainThread` before touching UIKit or the controller.
 - The map is a `WKWebView`. Standard web view rules apply: it must be in the view hierarchy and sized before `Show3dMap` renders anything meaningful.
 
 ## Native documentation links

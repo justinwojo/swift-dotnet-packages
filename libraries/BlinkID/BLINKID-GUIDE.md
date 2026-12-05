@@ -27,7 +27,7 @@ BlinkID's model is a small, well-shaped pipeline: you initialize **one SDK insta
 ## Requirements & install
 
 - .NET 10.0+
-- Target framework `net10.0-ios` (single-TFM package), iOS 15.0+
+- Target framework `net10.0-ios` or `net11.0-ios` (iOS only), iOS 15.0+
 - macOS host for development
 - **A Microblink license key** — BlinkID is commercial. Create one on the [Microblink developer hub](https://developer.microblink.com/); keys are bound to your app's bundle identifier.
 
@@ -38,11 +38,11 @@ dotnet add package SwiftBindings.BlinkID
 ## Namespaces
 
 ```csharp
-using BlinkID;              // BlinkIDSdkInfo, BlinkIDSession, BlinkIDScanningResult, settings, enums
-using BlinkID.BlinkIDSDK;   // StringResult, ProcessResult, ResultCompleteness,
-                            // DocumentClassInfo, InputImageAnalysisResult, ScanningStatus
-using Swift;                // runtime types
-using Swift.Runtime;        // SwiftException<T>, SwiftObjectHelper<T>
+using BlinkID;                    // BlinkIDSdkInfo, BlinkIDSession, BlinkIDScanningResult, settings, enums
+using static BlinkID.BlinkIDSDK;  // StringResult, ProcessResult, ResultCompleteness,
+                                  // DocumentClassInfo, InputImageAnalysisResult, ScanningStatus
+using Swift;                      // runtime types
+using Swift.Runtime;              // SwiftException<T>, SwiftObjectHelper<T>
 ```
 
 Note the three similarly-named identifiers — this is the single most confusing corner of the binding:
@@ -51,11 +51,11 @@ Note the three similarly-named identifiers — this is the single most confusing
 |---|---|
 | `BlinkIDSdkInfo` | the **C# class you instantiate** — the entry point, `BlinkID.BlinkIDSdkInfo` |
 | `BlinkIDSdk` | the **Swift** class name only. It does not exist in C#; every C#-side use is `BlinkIDSdkInfo` |
-| `BlinkIDSDK` | a **namespace** (all-caps `SDK`) holding the nested result types Swift declares inside `enum BlinkIDSDK` |
+| `BlinkIDSDK` | a **static class** (all-caps `SDK`) holding the nested result types Swift declares inside `enum BlinkIDSDK`. Import them with `using static BlinkID.BlinkIDSDK;` |
 
 `BlinkID.BlinkIDSDK.StringResult` is the fully-qualified name of the OCR string wrapper you'll touch constantly.
 
-The `Info` suffix is a **collision-avoidance rename**, not an upstream name. Swift declares both `class BlinkIDSdk` and `enum BlinkIDSDK` in one module; the two differ only by the casing of `Sdk`/`SDK`, so projecting both verbatim would put a type and a namespace at the same case-insensitive name inside `namespace BlinkID`. The generator disambiguates the *class* by appending `Info` and leaves the namespace alone. Only the type name moves — the method names keep their Swift spelling (`CreateBlinkIDSdkAsync`, `TerminateBlinkIDSdk`), which is why the call site reads a little oddly: `BlinkIDSdkInfo.CreateBlinkIDSdkAsync(...)`.
+The `Info` suffix is added to avoid a name collision and does not exist in Microblink's Swift API. Swift declares both `class BlinkIDSdk` and `enum BlinkIDSDK` in the same module, differing only by the casing of `Sdk` and `SDK`. Keeping both names would create a case-insensitive collision in `namespace BlinkID`, so the class is renamed to `BlinkIDSdkInfo` while `BlinkIDSDK` stays as-is. Only the type name changes, while its methods keep their Swift names (`CreateBlinkIDSdkAsync`, `TerminateBlinkIDSdkAsync`), so calls look like `BlinkIDSdkInfo.CreateBlinkIDSdkAsync(...)`.
 
 ## Swift → C# translation rules
 
@@ -130,8 +130,8 @@ Static lifecycle members on `BlinkIDSdkInfo`:
 
 ```csharp
 await BlinkIDSdkInfo.RefreshLicenseLeaseAsync();
-BlinkIDSdkInfo.TerminateBlinkIDSdk();
-BlinkIDSdkInfo.TerminateBlinkIDSdkAndDeleteCachedResources();
+await BlinkIDSdkInfo.TerminateBlinkIDSdkAsync();
+await BlinkIDSdkInfo.TerminateBlinkIDSdkAndDeleteCachedResourcesAsync();
 ```
 
 `CreateBlinkIDSdkAsync` faults the returned `Task` on a bad key or missing resources — see [Errors](#errors).
@@ -171,7 +171,7 @@ An `InputImage` comes from either a `UIImage` or a camera `CameraFrame`.
 
 ```csharp
 using BlinkID;
-using BlinkID.BlinkIDSDK;
+using static BlinkID.BlinkIDSDK;
 
 // From a still image. RegionOfInterest defaults to the whole frame (0,0,1,1),
 // in normalized coordinates.
@@ -207,7 +207,7 @@ if (completeness.ScanningStatus == ScanningStatus.DocumentScanned)
 }
 ```
 
-`ScanningStatus` (in the `BlinkID.BlinkIDSDK` namespace): `ScanningSideInProgress`, `ScanningBarcodeInProgress`, `SideScanned`, `DocumentScanned`, `Cancelled`.
+`ScanningStatus` (nested in the `BlinkID.BlinkIDSDK` static class): `ScanningSideInProgress`, `ScanningBarcodeInProgress`, `SideScanned`, `DocumentScanned`, `Cancelled`.
 
 `ResultCompleteness` also reports what has been extracted so far: `VizExtracted`, `MrzExtracted`, `BarcodeExtracted`, `DocumentImageExtracted`, `FaceImageExtracted`, `SignatureImageExtracted`.
 
@@ -405,13 +405,13 @@ using (var s = sessionSettings.ScanningSettings)
 
 `ScanningMode`, `ScanningSide`, `InputImageSource`, `DetectionLevel`, `DataMatchState`, `DataMatchFieldType`, `MRZDocumentType`, `BarcodeType`, `BarcodeElementKey`, `ImageExtractionType`, `DocumentRotation`, `CameraFrameVideoOrientation`, `SessionError`, `ImageAnalysisDetectionStatus`, `ImageAnalysisLightingStatus`, `DocumentImageColorStatus`, `DocumentOrientation`, and `BlinkIDSDK.ScanningStatus`.
 
-The ones Swift declares as `CaseIterable` also get an `AllCases` list on a generated `<Name>Extensions` class — that's `BarcodeType`, `DataMatchFieldType`, `DataMatchState`, `DetectionLevel`, `MRZDocumentType`, `ScanningMode` and `ScanningSide`. The rest are plain enums with no companion class; use `Enum.GetValues<T>()` there.
+Enums that Swift declares as `CaseIterable` (`BarcodeType`, `DataMatchFieldType`, `DataMatchState`, `DetectionLevel`, `MRZDocumentType`, `ScanningMode`, and `ScanningSide`) also expose an `AllCases` list on a `<Name>Extensions` class. The rest do not have `AllCases`, so use `Enum.GetValues<T>()` instead. Four of them (`DocumentRotation`, `DocumentOrientation`, `DocumentImageColorStatus`, and `ImageAnalysisDetectionStatus`) have a `<Name>Extensions` class with only `ToRawValue` and `FromRawValue`.
 
 ```csharp
 IReadOnlyList<DetectionLevel> levels = DetectionLevelExtensions.AllCases;   // 4
 IReadOnlyList<ScanningMode>   modes  = ScanningModeExtensions.AllCases;     // 2
 
-DocumentRotation[] rotations = Enum.GetValues<DocumentRotation>();          // no Extensions class
+DocumentRotation[] rotations = Enum.GetValues<DocumentRotation>();          // no AllCases list
 ```
 
 **Tag-enum classes** — Swift enums with a `String` raw value or associated values become disposable classes:
@@ -485,7 +485,7 @@ Mapped error types: `InvalidLicenseKeyError`, `MissingBundle`, `MissingResources
 
 Session-level misuse is **not** thrown — it arrives as `FrameProcessResult.SessionError`, a plain enum with two cases: `ProcessCallAfterDocumentScanned` and `ResetCallAfterResultRetrieved`. Check it on every frame.
 
-Cancellation works normally: pass a `CancellationToken` to any `*Async` method and the cancel propagates into the Swift task.
+Pass a `CancellationToken` to any `*Async` method to ask the Swift task to cancel. The returned `Task` then reports what Swift actually did. It is canceled if Swift throws `CancellationError`, faults with a `SwiftException` if Swift throws another error, and completes normally if the work finished first. A token that is already canceled when you call the method gives a canceled `Task` without calling Swift. To stop waiting at once, use `task.WaitAsync(token)`.
 
 ## Caveats & limitations
 

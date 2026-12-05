@@ -46,7 +46,7 @@ using RoomPlan;
 |---|---|---|
 | `func capturedRoom(from:) async throws` | `CapturedRoomAsync(...)` | `async` methods gain an `Async` suffix and return `Task<T>` plus a trailing `CancellationToken` |
 | `session.run(configuration:)` | `session.Run(configuration)` | first argument label dropped |
-| `enum CaptureError` (plain) | `RoomCaptureSession.CaptureError` C# `enum` | plain Swift enums project to C# enums with the same case order |
+| `enum CaptureError` (plain) | `RoomCaptureSession.CaptureError` C# `enum` | plain Swift enums project to C# enums with the same case names |
 | `enum Category { case wall(...) }` | nested `CategoryKind` class with `.Tag` + `.CaseTag` | enums-with-payload become a class carrying a `CaseTag` discriminator |
 | `error.errorDescription` | `error.GetErrorDescription()` | localized strings surface as extension methods, e.g. `RoomCaptureSessionCaptureErrorExtensions.GetErrorDescription` |
 | `struct ConfigurationOptions: OptionSet` | `RoomBuilder.ConfigurationOptions` | an `OptionSet`, **not** a settable struct — see below |
@@ -54,7 +54,7 @@ using RoomPlan;
 > **`RoomBuilder.ConfigurationOptions` is an `OptionSet`, not a plain struct.**
 > There is no parameterless constructor. Use the static member
 > `RoomBuilder.ConfigurationOptions.BeautifyObjects`, or build an empty set with
-> `new RoomBuilder.ConfigurationOptions(0)` (the `nint rawValue` constructor).
+> `new RoomBuilder.ConfigurationOptions(0)` (the `rawValue` constructor).
 
 ## Quick start: build a room from captured data
 
@@ -152,13 +152,14 @@ The bound surface on `RoomCaptureView` is intentionally thin — `Delegate` and
 view's session as you would normally in Swift; refer to Apple's docs for the
 full view lifecycle.
 
-> **The `RoomCaptureView` delegate is not a working callback mechanism.** The
-> `Delegate` *setter* exists, but no protocol proxy or dispatch was emitted for
-> it: the getter throws `NotSupportedException` and every `IRoomCaptureViewDelegate`
-> method is a throwing default — the View delegate callbacks are never delivered.
-> For capture callbacks use the `RoomCaptureSession` delegate
-> (`IRoomCaptureSessionDelegate`), which has a real proxy and is the supported
-> path (see [Live capture](#live-capture-roomcapturesession)).
+> **Implement both `IRoomCaptureViewDelegate` methods.** The view calls your
+> `Delegate` back through both `CaptureView` overloads. An overload your class
+> does not implement falls back to a default body that throws
+> `NotSupportedException`. Both overloads carry an `SB0003` warning because C#
+> cannot call them on a delegate that Swift supplies. This package's tests do not
+> run a capture, so these callbacks are not exercised here. The
+> `RoomCaptureSession` delegate (see [Live capture](#live-capture-roomcapturesession))
+> also reports capture progress and the final result.
 
 ## Inspecting a CapturedRoom
 
@@ -232,15 +233,19 @@ room.Export(url, exportOptions);
 
 ## Errors & instructions
 
-The error enums are plain C# enums (case order pinned to Swift):
+The error and instruction enums are plain C# enums. Compare cases by name, because the numeric
+values do not match Swift's case order.
 
-- `RoomCaptureSession.CaptureError` — `ExceedSceneSizeLimit` (0), `WorldTrackingFailure`,
-  `InvalidARConfiguration`, `DeviceTooHot`, `DeviceNotSupported`, `InternalError` (5)
-- `RoomCaptureSession.Instruction` — `MoveCloseToWall` (0), `MoveAwayFromWall`,
-  `SlowDown`, `TurnOnLight`, `Normal`, `LowTexture` (5)
-- `RoomBuilder.BuildError` — `InsufficientInput` (0) … `InternalError` (4)
-- `StructureBuilder.BuildError` — `InsufficientInput` (0) … `InternalError` (5)
-- `CapturedRoom.Error` — `UrlInvalidScheme` (0) … `DeviceNotSupported` (4)
+- `RoomCaptureSession.CaptureError` — `ExceedSceneSizeLimit`, `WorldTrackingFailure`,
+  `InvalidARConfiguration`, `DeviceTooHot`, `DeviceNotSupported`, `InternalError`
+- `RoomCaptureSession.Instruction` — `MoveCloseToWall`, `MoveAwayFromWall`,
+  `SlowDown`, `TurnOnLight`, `Normal`, `LowTexture`
+- `RoomBuilder.BuildError` — `InsufficientInput`, `InvalidInput`,
+  `ExceedSceneSizeLimit`, `DeviceNotSupported`, `InternalError`
+- `StructureBuilder.BuildError` — `InsufficientInput`, `InvalidInput`,
+  `InvalidRoomLocation`, `ExceedSceneSizeLimit`, `DeviceNotSupported`, `InternalError`
+- `CapturedRoom.Error` — `UrlInvalidScheme`, `UrlInvalidFilePath`,
+  `UrlMissingFileExtension`, `UrlInvalidFileExtension`, `DeviceNotSupported`
 
 Localized descriptions come through generated extension classes (the names are
 verbose because they mirror the fully-qualified Swift type):

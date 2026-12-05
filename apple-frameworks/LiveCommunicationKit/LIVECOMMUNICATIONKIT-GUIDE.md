@@ -98,7 +98,7 @@ public partial class ConversationManager
 }
 ```
 
-`ConfigurationInfo` has two constructors (the second adds `supportsAudioTranslation`):
+`ConfigurationInfo` has two constructor forms (the second adds `supportsAudioTranslation`), and each also has an overload that takes `int` counts:
 
 ```csharp
 new ConversationManager.ConfigurationInfo(
@@ -116,13 +116,17 @@ Wire up an `IConversationManagerDelegate` to receive callbacks. Its members:
 ```csharp
 public interface IConversationManagerDelegate
 {
-    void ConversationManager(ConversationManager manager, Conversation conversation);
+    void ConversationManagerConversationChanged(ConversationManager manager, Conversation conversation);
     void ConversationManagerDidBegin(ConversationManager manager);
     void ConversationManagerDidReset(ConversationManager manager);
-    void ConversationManager(ConversationManager manager, ConversationAction action);
-    void ConversationManager(ConversationManager manager, AVFoundation.AVAudioSession audioSession);
+    void ConversationManagerPerform(ConversationManager manager, ConversationAction action);
+    void ConversationManagerTimedOutPerforming(ConversationManager manager, ConversationAction action);
+    void ConversationManagerDidActivate(ConversationManager manager, AVFoundation.AVAudioSession audioSession);
+    void ConversationManagerDidDeactivate(ConversationManager manager, AVFoundation.AVAudioSession audioSession);
 }
 ```
+
+`ConversationManagerDidActivate` and `ConversationManagerDidDeactivate` carry an `SB0003` warning because C# cannot call them on a delegate that Swift supplies. Swift can still call them on your own C# implementation.
 
 ## Conversations
 
@@ -209,7 +213,7 @@ await history.MarkConversationsAsReadAsync(recentConversations);
 ## Known limitations
 
 - **Live behavior is device + capability gated.** Reporting conversations and performing actions requires the VoIP/LiveCommunicationKit capability on the app and a running system call UI. The bindings construct fine, but the validated surface here is metadata + enum values only.
-- **The delegate is fully wired.** `IConversationManagerDelegate` is backed by a generated `ConversationManagerDelegateProxy` with vtable dispatch for all five methods. Implement the interface in C# and assign it to `manager.Delegate`; Swift will call back through the proxy. Test on a physical device with the VoIP capability to exercise the full round-trip.
+- **The delegate is fully wired.** All seven `IConversationManagerDelegate` methods support callbacks from Swift. Implement the interface in C# and assign it to `manager.Delegate`, and Swift will invoke your callbacks. Test on a physical device with the VoIP capability to exercise the full round-trip.
 - **No constructor on the singleton managers.** `TelephonyConversationManager` and `ConversationHistoryManager` are reached only through `SharedInstance`.
 - **Three niche APIs are not bound.** A second overload of `pendingConversationActions` (returning an opaque placeholder type), `ConversationHistoryManager.makeMessage` (unsupported placeholder return type), and the predicate-based `ConversationHistoryManager.recentConversations` overload (requires `Foundation.Predicate<…>` which references SwiftUI/Combine) are commented out in the generated bindings. The primary `PendingActions`, `MarkConversationAsReadAsync`, and `MarkConversationsAsReadAsync` APIs are fully bound.
 - **Synthesized `Codable` members pruned.** Several value types implement Swift's `Codable` protocol; the `encode(to:)` and `init(from:)` members are intentionally omitted because `Encoder`/`Decoder` are unresolvable existential protocols. Use `ConversationHistoryManager.RecentConversation.DecodeFromJson(byte[])` for JSON round-tripping where the framework provides it.

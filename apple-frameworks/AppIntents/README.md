@@ -2,9 +2,9 @@
 
 Native .NET bindings for Apple's [AppIntents](https://developer.apple.com/documentation/appintents) framework — the API behind exposing app actions to Siri, Shortcuts, and Spotlight.
 
-## Status: not shipping for 1.0
+## Status: not published
 
-AppIntents is **not being published to nuget.org for the 1.0 release**. The blocker (below) is structural: the framework's entire value is OS-level Siri / Shortcuts / Spotlight integration, and that integration is unreachable from C# for two independent reasons. First-class App Intent authorship would require a C# source generator that emits a Swift companion target, which is not in scope for 1.0.
+AppIntents is **not published to nuget.org**. Its core value is OS-level Siri, Shortcuts, and Spotlight integration, which is unreachable from C# for two independent reasons detailed below. Supporting App Intents from C# would require a C# source generator that emits a Swift companion target, which is not in scope today.
 
 If you're searching nuget.org for `SwiftBindings.Apple.AppIntents`: it is intentionally absent. The README is kept here so that the decision (and the path forward) is discoverable in the repository.
 
@@ -32,7 +32,7 @@ Concretely, you can construct an `AppEntity` from C# and round-trip its properti
 
 Tracked as a permanent limitation absent one of:
 
-- **A C# source generator that emits a Swift companion target** declaring the `@AppIntent` / `@AppEntity` types, running them through the AppIntents macros and `appintentsmetadataprocessor`, and exposing `@_cdecl` entry points that dispatch `perform()` back into C#. This is the only tractable path but has no precedent in the generator today (the existing analyzers all emit C#, not Swift). Same shape as the ActivityKit path forward.
+- **A C# source generator that emits a Swift companion target** declaring the `@AppIntent` and `@AppEntity` types, running them through the AppIntents macros and `appintentsmetadataprocessor`, and exposing `@_cdecl` entry points that dispatch `perform()` back into C#. This is the only practical path, and no such source generator exists today.
 - **Swift / OS changes** allowing intent metadata and conformances to be supplied for opaque external types at runtime. No indication Apple intends this.
 
 Apps that must expose App Intents from a .NET codebase today should declare the `@AppIntent` types in a Swift companion target, run the standard AppIntents build-time metadata extraction over that target, and call into a narrow C-callable surface from C# for any shared logic.

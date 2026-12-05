@@ -13,7 +13,7 @@ dotnet add package SwiftBindings.Apple.MusicUnderstanding
 ## Requirements
 
 - **Xcode 27.2 or later with .NET 10, or Xcode 27.2 with .NET 11.** Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)). MusicUnderstanding first ships in the Xcode 27 SDKs, so this package includes only Xcode 27.2 builds (`net10.0-ios27.2`, `net10.0-tvos27.2`, `net11.0-ios27.2`, `net11.0-tvos27.2`). There is no Xcode 26 build, so a .NET 10 app on Xcode 26 cannot restore it (`NU1202`).
-- **Target framework: `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not your app's deployment minimum.
+- **Target framework: `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not your app's deployment minimum. An app built with Xcode 27.2 can also use versionless `net10.0-ios` or `net10.0-tvos`, which restores the 27.2 build. A .NET 10 class library with a versionless target framework compiles against platform 26.0 and fails restore with `NU1202`, so pin 27.2 there.
 - **iOS 27.0 / tvOS 27.0 or later at runtime.** Every MusicUnderstanding API is 27.0+, and the generated members carry `[SupportedOSPlatform("ios27.0")]` / `[SupportedOSPlatform("tvos27.0")]`. Set the app's `SupportedOSPlatformVersion` to `27.0`, or guard calls with `OperatingSystem.IsIOSVersionAtLeast(27)`.
 - The app's `Info.plist` needs a `UIApplicationSceneManifest`: the Xcode 27.2 workloads fail an iOS app without one (`MT7199`).
 
@@ -67,7 +67,7 @@ Console.WriteLine($"integrated loudness {integrated.Value:0.0} LUFS");
 | `StructureResult` | `Sections`, `Phrases`, `Segments` (`IReadOnlyList<CMTimeRange>`) |
 | `InstrumentActivityResult` | `Activity` (a `TimedValue<float>` curve per `Instrument`) and `Ranges` (`CMTimeRange`s per `Instrument`) |
 
-`MusicUnderstandingSession.LoudnessResults` is an `IAsyncEnumerable<LoudnessResult>` that yields loudness values while an analysis runs. Swift errors arrive as `SwiftException<MusicUnderstandingError>` (`SessionInProgress`, `EmptyAnalysisSet`, `InvalidAsset`, ...). A `CancellationToken` passed to `AnalyzeAsync` cancels the Swift task. Each result type also keeps its Codable bridge (`EncodeToJson` / `DecodeFromJson`).
+`MusicUnderstandingSession.LoudnessResults` is an `IAsyncEnumerable<LoudnessResult>` that yields loudness values while an analysis runs. Swift errors arrive as `SwiftException<MusicUnderstandingError>` (`SessionInProgress`, `EmptyAnalysisSet`, `InvalidAsset`, ...). A `CancellationToken` passed to `AnalyzeAsync` asks the Swift task to cancel, and the returned task reports what the analysis actually did (see the guide's cancellation section). Each result type also provides JSON serialization via `EncodeToJson` and `DecodeFromJson`.
 
 Not bound, with the reason in the generated `binding-report.json`:
 

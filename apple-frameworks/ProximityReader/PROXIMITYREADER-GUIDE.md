@@ -42,7 +42,7 @@ using ProximityReader;
 | Swift | C# | Rule |
 |---|---|---|
 | `func prepare(...) async throws` | `PrepareAsync(...)` | `async` methods gain an `Async` suffix and return `Task`/`Task<T>` |
-| trailing `completion:` / event closures | `Action<…>? handler` overloads | a closure parameter becomes an optional `Action<>`; a parameterless overload is also emitted |
+| trailing `completion:` / event closures | `Action<…> handler` overloads | a closure parameter becomes an `Action<>` parameter, and an overload without it is also provided |
 | `static var isSupported` | `PaymentCardReader.IsSupported` | static Swift members become static C# properties |
 | nested `enum Event` / `struct Options` | `PaymentCardReader.Event`, `PaymentCardReader.OptionsInfo` | nested types that collide with a member get a suffix — `Info` for struct-like types, `Kind` for enum-like ones |
 | `enum CardEffectiveState` | `PaymentCardReadResult.CardEffectiveStateKind` (returned as nullable) | optional enum results project to `…Type?` |
@@ -64,7 +64,7 @@ if (!PaymentCardReader.IsSupported)
 // 1. Build the reader and a transaction request for $1.99 USD
 using var reader = new PaymentCardReader();
 using var request = new PaymentCardTransactionRequest(
-    NSDecimalNumber.FromString("1.99"),
+    new NSDecimalNumber("1.99"),
     currencyCode: "USD",
     type: PaymentCardTransactionRequest.TransactionType.Purchase);
 
@@ -95,17 +95,17 @@ public partial class PaymentCardReader
     public PaymentCardReader();
     public PaymentCardReader(PaymentCardReader.OptionsInfo options);
 
-    public virtual Task<string> GetReaderIdentifierAsync(CancellationToken ct = default);
+    public Task<string> GetReaderIdentifierAsync(CancellationToken ct = default);
 
-    public virtual Task<bool> IsAccountLinkedAsync(PaymentCardReader.Token token, CancellationToken ct = default);
-    public virtual Task        LinkAccountAsync(PaymentCardReader.Token token, CancellationToken ct = default);
-    public virtual Task        RelinkAccountAsync(PaymentCardReader.Token token, CancellationToken ct = default);
+    public Task<bool> IsAccountLinkedAsync(PaymentCardReader.Token token, CancellationToken ct = default);
+    public Task        LinkAccountAsync(PaymentCardReader.Token token, CancellationToken ct = default);
+    public Task        RelinkAccountAsync(PaymentCardReader.Token token, CancellationToken ct = default);
 
-    public virtual Task<PaymentCardReaderSession>               PrepareAsync(PaymentCardReader.Token token, CancellationToken ct = default);
-    public virtual Task<PaymentCardReaderSession>               PrepareAsync(PaymentCardReader.Token token, Action<PaymentCardReader.UpdateEvent>? updateHandler, CancellationToken ct = default);
-    public virtual Task<StoreAndForwardPaymentCardReaderSession> PrepareStoreAndForwardAsync(CancellationToken ct = default);
+    public Task<PaymentCardReaderSession>               PrepareAsync(PaymentCardReader.Token token, CancellationToken ct = default);
+    public Task<PaymentCardReaderSession>               PrepareAsync(PaymentCardReader.Token token, Action<PaymentCardReader.UpdateEvent> updateHandler, CancellationToken ct = default);
+    public Task<StoreAndForwardPaymentCardReaderSession> GetPrepareStoreAndForwardAsync(CancellationToken ct = default);
 
-    public virtual PaymentCardReaderStore FetchPaymentCardReaderStore();
+    public PaymentCardReaderStore FetchPaymentCardReaderStore();
 }
 ```
 
@@ -121,24 +121,24 @@ public partial class PaymentCardReaderSession
     public string Id { get; }
     public DateTimeOffset? CurrentOSVersionDeprecationDate { get; }
 
-    public virtual Task<bool> CancelReadAsync(CancellationToken ct = default);
+    public Task<bool> CancelReadAsync(CancellationToken ct = default);
 
     // Payment / verification reads (each has a plain and an event-handler overload)
-    public virtual Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardTransactionRequest request, CancellationToken ct = default);
-    public virtual Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardTransactionRequest request, Action<PaymentCardReaderSession.Event>? eventHandler = null, CancellationToken ct = default);
-    public virtual Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardVerificationRequest request, CancellationToken ct = default);
-    public virtual Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardVerificationRequest request, Action<PaymentCardReaderSession.Event>? eventHandler = null, CancellationToken ct = default);
+    public Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardTransactionRequest request, CancellationToken ct = default);
+    public Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardTransactionRequest request, Action<PaymentCardReaderSession.Event> eventHandler, CancellationToken ct = default);
+    public Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardVerificationRequest request, CancellationToken ct = default);
+    public Task<PaymentCardReadResult> ReadPaymentCardAsync(PaymentCardVerificationRequest request, Action<PaymentCardReaderSession.Event> eventHandler, CancellationToken ct = default);
 
     // VAS (Wallet pass / loyalty)
-    public virtual Task<VASReadResult> ReadVASAsync(VASRequest request, CancellationToken ct = default);
-    public virtual Task<VASReadResult> ReadVASAsync(VASRequest request, Action<PaymentCardReaderSession.Event>? eventHandler = null, CancellationToken ct = default);
+    public Task<VASReadResult> ReadVASAsync(VASRequest request, CancellationToken ct = default);
+    public Task<VASReadResult> ReadVASAsync(VASRequest request, Action<PaymentCardReaderSession.Event> eventHandler, CancellationToken ct = default);
 
-    // Combined payment + VAS in one tap
-    public virtual Task<(PaymentCardReadResult?, VASReadResult?)> ReadPaymentCardAsync(
+    // Combined payment + VAS in one tap (also with an event-handler overload)
+    public Task<(PaymentCardReadResult?, VASReadResult?)> ReadPaymentCardAsync(
         PaymentCardTransactionRequest request, VASRequest vasRequest, bool stopOnVASResult, CancellationToken ct = default);
 
     // PIN capture
-    public virtual Task<PaymentCardReadResult> CapturePINAsync(PaymentCardReaderSession.PINToken token, string cardReaderTransactionID, CancellationToken ct = default);
+    public Task<PaymentCardReadResult> CapturePINAsync(PaymentCardReaderSession.PINToken token, string cardReaderTransactionID, CancellationToken ct = default);
 }
 ```
 
@@ -151,7 +151,7 @@ All three request types are constructible up front, with no session:
 ```csharp
 // Purchase / refund
 using var purchase = new PaymentCardTransactionRequest(
-    NSDecimalNumber.FromString("9.99"), currencyCode: "USD",
+    new NSDecimalNumber("9.99"), currencyCode: "USD",
     type: PaymentCardTransactionRequest.TransactionType.Purchase);   // or .Refund
 
 // Card verification (no charge) — e.g. look-up, save-card, open-tab
@@ -222,7 +222,7 @@ catch (SwiftException<PaymentCardReaderError> ex)
 
 `PaymentCardReaderError` also exposes static singletons for common cases (e.g. `PaymentCardReaderError.PrepareExpired`).
 
-Mobile-document errors use a plain enum, `MobileDocumentReaderError` (`Unknown=0`, `NotAllowed`, `NotSupported`, `Cancelled`, `SessionExpired`, `NetworkUnavailable`, `ServiceUnavailable`, `SystemBusy`, `InvalidToken`, `InvalidRequest`, `InvalidResponse`). Its `GetErrorDescription()` extension returns the localized message (e.g. `MobileDocumentReaderError.Unknown.GetErrorDescription()`).
+Mobile-document errors use a plain enum, `MobileDocumentReaderError` (`Unknown`, `NotAllowed`, `NotSupported`, `Cancelled`, `SessionExpired`, `NetworkUnavailable`, `ServiceUnavailable`, `SystemBusy`, `InvalidToken`, `InvalidRequest`, `InvalidResponse`). Its `GetErrorDescription()` extension returns the localized message (e.g. `MobileDocumentReaderError.Unknown.GetErrorDescription()`).
 
 ## Memory & threading
 

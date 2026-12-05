@@ -21,7 +21,7 @@ BlinkIDUX is a *UI* package. Its centrepiece upstream is a SwiftUI view (`BlinkI
 ## Requirements & install
 
 - .NET 10.0+, macOS host for development
-- Target framework `net10.0-ios` (iOS only — BlinkIDUX ships no macOS/tvOS slice)
+- Target framework `net10.0-ios` or `net11.0-ios` (iOS only, no macOS or tvOS support)
 - `<SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>` or higher — the BlinkIDUX xcframework's own minimum is **iOS 16.0** (BlinkID core is 15.0, but the UX layer's SwiftUI requires 16)
 - A **BlinkID licence key** from the [Microblink developer dashboard](https://developer.microblink.com) — BlinkID is a commercial SDK and nothing runs without a key
 - `NSCameraUsageDescription` in your app's `Info.plist`
@@ -32,7 +32,7 @@ dotnet add package SwiftBindings.BlinkIDUX
 
 That is the only package you add. `SwiftBindings.BlinkIDUX` declares a NuGet dependency on **`SwiftBindings.BlinkID`**, so the core SDK — types like `BlinkIDSdkInfo`, `BlinkIDScanningResult`, `CameraFrame` — restores transitively and both native xcframeworks land in your app. See the core-SDK page: **[BlinkID](https://github.com/justinwojo/swift-dotnet-packages/wiki/BlinkID)**.
 
-> **Package version ≠ upstream version.** The NuGet version is independent of the pinned Microblink release: `SwiftBindings.BlinkIDUX 7.8.5` wraps upstream BlinkIDUX **7.8.0** (the extra patches are rebuilds against newer binding SDKs). Both sibling packages are released in lockstep at the same version.
+> **Package version ≠ upstream version.** The NuGet version is independent of the pinned Microblink release: `SwiftBindings.BlinkIDUX 7.8.9` wraps upstream BlinkIDUX **7.8.0** (the extra patches are rebuilds against newer binding SDKs). Both sibling packages are released in lockstep at the same version.
 
 ```csharp
 using BlinkID;
@@ -92,7 +92,7 @@ public partial class ScanViewController : UIViewController
 
 `CreateAsync` is genuinely asynchronous — SDK creation downloads/validates the licence and resource models — and it **throws `InvalidOperationException` carrying the Swift error text** if the licence is invalid, expired, or the bundle id doesn't match. Wrap it.
 
-> **Bridge defaults now match the library's own.** Every `bool` on the generated bridge carries the default BlinkIDUX declares in Swift — `preferFrontCamera` is `false` (rear camera), matching `ScanningUXSettings`' `preferredCameraPosition = .Back`. Older binding SDKs defaulted these to `true` regardless of the declared value, so any code written against a pre-0.19.0 package that relied on the old behaviour should be re-read; passing the flags explicitly, as above, is immune either way.
+> **Bridge defaults match the library's own.** Every `bool` parameter on the bridge uses the same default BlinkIDUX declares in Swift. For example, `preferFrontCamera` defaults to `false` (rear camera), matching `preferredCameraPosition = .Back` on `ScanningUXSettings`.
 
 Lifetime: `ViewController` is a **non-owning** managed peer. Presenting or embedding it transfers ownership to the parent, so the controller stays valid after you dispose the session; an *un-embedded* controller is only valid while the session lives. Dispose the session when the flow ends:
 
@@ -113,7 +113,7 @@ The `onResult` callback fires once, with an `int` code, when the hosted flow fin
 | `3` | Ended — the session ended without a result |
 | `-1` | Unknown case (upstream added a case this binding predates) |
 
-These mirror `ScanningResult<T, U>.CaseTag` (`Completed = 0`, `Interrupted = 1`, `Cancelled = 2`, `Ended = 3`).
+The codes follow the cases of `ScanningResult<T, U>.CaseTag` (`Completed`, `Interrupted`, `Cancelled`, `Ended`), but they are fixed codes, not that enum's numeric values.
 
 **The UX session can also hand you the extracted data.** Alongside `onResult`, `CreateAsync` takes an optional `onResultPayload` callback that receives the outcome code *and* the value the result case carried — for `Completed` that is the full `BlinkID.BlinkIDScanningResult`:
 
@@ -193,7 +193,7 @@ using BlinkIDUX;
 using var sdkSettings = new BlinkIDSdkSettings("<your-microblink-licence-key>");
 
 // The C# type is BlinkIDSdkInfo — Swift's `BlinkIDSdk` class is renamed to avoid
-// colliding with the `BlinkIDSDK` namespace; only the type moves, not the methods.
+// colliding with the `BlinkIDSDK` class; only the type moves, not the methods.
 using var sdk = await BlinkIDSdkInfo.CreateBlinkIDSdkAsync(sdkSettings);
 
 // 2. Analyzer: session settings + an event stream you keep a handle on
@@ -239,7 +239,7 @@ switch (outcome.Tag)
 
 `outcome.ScanResult` is a shorthand for the completed payload (`T?`, null on the other cases) if you'd rather not switch on `Tag`.
 
-Session control mirrors the Swift API: `PauseAsync()`, `ResumeAsync()`, `RestartAsync()`, `CancelAsync()`, `EndAsync()`, plus the read-only `SessionNumber` and `StepTimeoutDuration` (set the timeout via `BlinkIDSessionSettings`, not on the analyzer). `CreateAsync` also takes an optional `IBlinkIDClassFilter` — implement that interface in C# and the generated `BlinkIDClassFilterProxy` reverse-dispatches `ClassAllowed(BlinkIDSDK.DocumentClassInfo)` back into your code to reject document classes you don't accept.
+Session control mirrors the Swift API: `PauseAsync()`, `ResumeAsync()`, `RestartAsync()`, `CancelAsync()`, `EndAsync()`, the read-only `SessionNumber` property, and `GetStepTimeoutDurationAsync()` (set the timeout on `BlinkIDSessionSettings`, not on the analyzer). `CreateAsync` also accepts an optional `IBlinkIDClassFilter`. Implement that interface in C#, and the binding routes Swift's `ClassAllowed(BlinkIDSDK.DocumentClassInfo)` calls back into your code through `BlinkIDClassFilterProxy` so you can reject document classes you don't accept.
 
 The field surface on `BlinkIDScanningResult` is broad — around 50 `StringResult?` properties (names, address, document numbers, issuing authority, sex, nationality, …) plus `DateResult<…>?` dates, `DocumentClassInfo`, `DataMatchResult`, and image results. `StringResult` exposes `.Value` (`string?`) and `.Location`; `DateResult<…>` exposes `.Day`/`.Month`/`.Year`, `.Date` (`DateTimeOffset?`), `.OriginalString`, and `.SuccessfullyParsed`. Consult the [BlinkID DocC reference](https://microblink.github.io/blinkid-swift-package/documentation/blinkid/) for field semantics — the C# names are the Swift names PascalCased.
 
@@ -275,7 +275,7 @@ _ = Task.Run(async () =>
 
 All 16 cases: `RequestDocumentSide(DocumentSide)`, `WrongSidePassport(PassportOrientation)`, `WrongSide`, `Blur`, `Glare`, `Occlusion`, `Tilt`, `TooClose`, `TooFar`, `TooCloseToEdge`, `NotFullyVisible`, `TooDark`, `TooBright`, `FacePhotoNotFullyVisible`, `WrongSidePassportWithBarcode`, `UnsupportedDocument`. You can also push events yourself with `events.SendAsync(new[] { BUXUIEvent.Glare })`.
 
-Read `BlinkIDAnalyzer.Events` instead of holding your own `BlinkIDEventStream` and you'll hit a compile error — that property is emitted as an `[Obsolete(…, error: true)]` `SB0006` stub because its protocol-existential return can't be projected. Always keep the `BlinkIDEventStream` you passed to `CreateAsync`.
+Keep the `BlinkIDEventStream` you passed to `CreateAsync` and read its `Stream`. `BlinkIDAnalyzer.Events` returns the same stream as an `IEventStream<UIEvent>`, but that interface's `Stream` is typed `Swift.AnyType`, so you can't `await foreach` over it.
 
 ## Enums with payloads
 
@@ -291,25 +291,27 @@ if (pp.Tag == DocumentSide.CaseTag.Passport && pp.TryGetPassport(out var orienta
 front.TryGetPassport(out _);          // false — extractors are safe on the wrong case
 ```
 
-Cases (tag order matches Swift, payload cases first):
+Cases (listed in Swift's order, payload cases first):
 
 - **`DocumentSide`** — `Passport(PassportOrientation)`, `Front`, `Back`, `Barcode`, `PassportBarcode`
 - **`ReticleState`** — `Error(string)`, `Passport(string)`, `InactiveWithMessage(string)`, `Front`, `Back`, `Barcode`, `Detecting`, `Flip`, `Inactive`
 - **`CameraStatus`** — `Unknown`, `Unauthorized`, `Failed`, `Running`, `Interrupted`, `Stopped` (all payload-less)
 - **`BlinkIDScanningAlertType`** — `Timeout`, `DisallowedClass`; exposes `Id`, `Title`, `Description`, `ButtonTitle`, `RawValue` (`int`), and `ToString()` → `Description`
-- **`PassportOrientation`** — a plain C# `enum`: `None = 0`, `Left90 = 1`, `Right90 = 2`
-- **`Camera.CameraPosition`** — a plain C# `enum` with **Swift's ordering**: `Back = 0`, `Front = 1` (not the intuitive front-first order)
+- **`PassportOrientation`** — a plain C# `enum` with the cases `None`, `Left90` and `Right90`
+- **`Camera.CameraPosition`** — a plain C# `enum` with the cases `Back` and `Front`
+
+Compare cases by name, because the numeric values of these C# enums do not match Swift's case order.
 
 `NetworkMonitor` is a small standalone utility for the "no internet" state: `new NetworkMonitor()`, then `IsConnected` / `IsOffline`. The bridge also ships `NoInternetViewSession.Create(retryAction, onAppear, onDisappear)` — a hostable SwiftUI "no internet" screen with `SetFrame` / `SetPadding` / `SetBackground` / `SetForegroundColor` / `SetCornerRadius` / `SetOpacity` / `SetFontSize` modifiers and `PresentAsSheet` / `PushOnNavigationStack` / `Dismiss` presentation helpers.
 
 ## Known limitations
 
-- **`BlinkIDAnalyzer.Events` is a hard-error stub (`SB0006`).** Keep your own `BlinkIDEventStream`.
+- **`BlinkIDAnalyzer.Events` can't be enumerated.** Its `IEventStream<UIEvent>.Stream` is typed `Swift.AnyType`. Keep your own `BlinkIDEventStream`.
 - **`CameraPreview` and `CameraView` are not bridged.** The generator emits them as commented-out bridge templates — `CameraPreview` takes an `any PreviewSource` existential and `CameraView` is generic over an unconstrained `Camera`. Neither has a resolvable C ABI. If you need a live preview outside the packaged UX, use `AVCaptureVideoPreviewLayer` from C# and feed frames to the analyzer yourself.
 - **Protocol-typed calls are narrower than concrete ones (`SB0003`).** Twelve members on the generated protocol proxies (`ICameraModel.Status`, `.Orientation`, `.Error`, `.SampleBuffer`, the async `StartAsync`/`StopAsync`/`FocusAndExposeAsync`, `IPreviewSource.Connect(IPreviewTarget)`, `IReticleStateProtocol.ReticleStateAppearance`, …) can't be dispatched through a witness table. Call them on the concrete type. `IScanningResultProtocol` is empty for the same reason (`SB0004`) — its single member couldn't be projected.
-- **The generic `ScanningViewModel<…>` constructor is an `SB0001` stub** — its `analyzer` parameter is an existential (`any CameraFrameAnalyzer<CameraFrame, …>`) the wrapper cannot specialize, so no `@_cdecl` wrapper exists for the initializer. `BlinkIDUXModel` (the concrete subclass) is fine; use it, plus the `BlinkIDUXModelBaseTrampolines` extension methods (`StartScanning`, `PauseScanning`, `ResumeScanning`, `RestartScanning`, `PresentAlert`, `DismissAlert`, `StopEventHandling`, `LicenseErrorAlertDismised`) for the inherited surface.
+- **Prefer `BlinkIDUXModel` over the generic `ScanningViewModel<…>`.** The generic constructor takes `analyzer` as `object` because Swift declares it as `any CameraFrameAnalyzer<CameraFrame, …>`. Use the concrete `BlinkIDUXModel` subclass instead, along with the `BlinkIDUXModelBaseTrampolines` extension methods (`StartScanning`, `PauseScanning`, `ResumeScanning`, `RestartScanning`, `PresentAlert`, `DismissAlert`, `StopEventHandling`, `LicenseErrorAlertDismised`) for inherited members.
 - **`CaptureMode` is not emitted at all.** Upstream declares it as an opaque type with zero size, so the generator skips it and `BlinkIDUX.Types.CaptureMode.cs` contains an empty namespace. There is nothing to call.
-- **Resource bundle.** BlinkIDUX is an SPM package with resources, so its `resource_bundle_accessor` looks up `BlinkIDUX_BlinkIDUX.bundle` in `Bundle.main` and *fatally traps* if it's missing — historically the first thing to bite anyone touching `BlinkIDTheme.Shared`. **SDK 0.18.1 and later handle this for you** (verified again on 0.19.0): the real bundle (every shipped localisation plus `Assets.car`) is extracted from the xcframework and added as a `BundleResource`, so it ships in your `.app` automatically. If you ever see that trap on an older SDK, the workaround is an empty `BlinkIDUX_BlinkIDUX.bundle` directory at the root of your app bundle.
+- **Resource bundle.** BlinkIDUX is a Swift package with resources, so its `resource_bundle_accessor` looks up `BlinkIDUX_BlinkIDUX.bundle` in `Bundle.main` and crashes if it is missing (for example, when accessing `BlinkIDTheme.Shared`). **The SwiftBindings SDK handles this for you.** It extracts the bundle (all shipped localizations and `Assets.car`) from the xcframework and includes it as a `BundleResource` in your `.app` automatically. If you hit that crash on a package built with an older SDK, add an empty `BlinkIDUX_BlinkIDUX.bundle` directory at the root of your app bundle.
 - **`BlinkIDUXModel` is `@MainActor`-isolated.** So are most of its members and `BlinkIDUXViewSession`'s hosting controller. Call them on the platform main thread.
 
 ## Memory & threading

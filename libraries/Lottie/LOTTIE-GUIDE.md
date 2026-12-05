@@ -29,7 +29,7 @@ dotnet add package SwiftBindings.Lottie
 ```
 
 - .NET 10.0+
-- **Target framework: `net10.0-ios`.** The package's assembly ships under `net10.0-ios26.0`, so your app's iOS workload must resolve to platform version ≥ 26.0. This is the compile-SDK pin, not your deployment minimum.
+- **Target framework: `net10.0-ios` or `net11.0-ios`.** The package is iOS only.
 - **Deployment minimum: iOS 15.0** (`minIOS` in `library.json`). Set your app's real floor with `<SupportedOSPlatformVersion>`.
 - macOS host for development.
 
@@ -55,7 +55,7 @@ using Swift.Runtime;   // ISwiftObject, SwiftObjectHelper, etc.
 | `CGRect` / `CGSize` / `CGPoint` args | `Swift.CGRect` etc. | cast from CoreGraphics: `(Swift.CGRect)new CoreGraphics.CGRect(…)` |
 | `struct LottieColor` | `class LottieColor : ISwiftObject, ISwiftStruct, IDisposable` | Swift **structs** project as classes holding a value payload — see the value-semantics caveat below |
 | `func loadedFrom(...) async` | `LoadedFromAsync(…, CancellationToken)` → `Task<T>` | Swift async gets an `…Async` C# `Task` overload |
-| `@MainActor class LottieAnimationView` | `[SwiftMainActor]` + runtime main-thread assert | main-actor members throw if called off the UI thread |
+| `@MainActor class LottieAnimationView` | `[SwiftMainActor]` | call main-actor members on the UI thread |
 | `[String]` / `[String: String]` | `IReadOnlyList<string>` / `IDictionary<string, string>` | collections marshal to BCL interfaces |
 
 > **Value semantics don't survive the projection.** Swift structs (`LottieConfiguration`, `LottieColor`, `AnimationKeypath`, `LottieLoopMode`, `LottiePlaybackMode`) are C# *classes* wrapping a copied payload. Mutating a property on a value you read back from somewhere else changes only your copy:
@@ -165,8 +165,17 @@ LottieAnimation first = animations[0].AnimationValue;
 ```
 
 Prefer the `…Async` (`Task`-returning) overloads. The synchronous forms live under
-`DotLottieFile.SynchronouslyBlockingCurrentThread` and return a raw
-`SwiftResult<DotLottieFile, ExistentialContainer1>` that is awkward to unwrap from C#.
+`DotLottieFile.SynchronouslyBlockingCurrentThread`, block the calling thread, and return a
+`SwiftResult<DotLottieFile, Swift.Foundation.AnyError>`:
+
+```csharp
+string lottiePath = NSBundle.MainBundle.PathForResource("MyBundledDotLottie", "lottie")!;
+using var result = DotLottieFile.SynchronouslyBlockingCurrentThread.LoadedFrom(lottiePath);
+if (result.IsSuccess)
+    view.LoadAnimation(animationId: null, dotLottieFile: result.Success);
+else
+    Console.WriteLine(result.Failure.LocalizedDescription);
+```
 
 ## Playback control
 
@@ -364,8 +373,6 @@ view.TextProvider = new DictionaryTextProvider(new Dictionary<string, string>
     ["title"]    = "Hello World",
     ["subtitle"] = "From C#",
 });
-// or keep Lottie's authored text:
-view.TextProvider = new DefaultTextProvider();
 
 // Images referenced by the animation
 view.ImageProvider = new BundleImageProvider(NSBundle.MainBundle, searchPath: null);
@@ -426,16 +433,15 @@ layer.Stop();
 It exposes the same `Play` / `PlayFromProgressToProgressLoopModeCompletion` /
 `PlayFromFrameToFrameLoopModeCompletion` / `Pause` / `SetPlaybackMode` / `CurrentProgress` /
 `SetValueProvider` members as the view, plus `Pause(LottiePlaybackMode.PausedState)`.
-Unlike the view, it can also be constructed straight from an animation
+Like the view, it can also be constructed straight from an animation
 (`new LottieAnimationLayer(LottieAnimation.Named("PlaneAnimation"))`).
 
 ## Memory & threading
 
-- **`LottieAnimationView` and its members are `@MainActor`-isolated.** The generated code asserts
-  the platform main thread on ~40 members (`Play`, `SetValueProvider`, `GetValue`,
-  `GetAllHierarchyKeypaths`, `ValueProviders`, …) via `MainActorGuard.AssertMainThread()`, so
-  calling them off the UI thread trips the guard rather than silently misbehaving. Marshal with
-  `InvokeOnMainThread(...)` / `MainThread.BeginInvokeOnMainThread(...)`.
+- **`LottieAnimationView` and its members are `@MainActor`-isolated.** Call them (`Play`,
+  `SetValueProvider`, `GetValue`, `GetAllHierarchyKeypaths`, `ValueProviders`, …) on the UI
+  thread. The package does not check the thread at runtime, so off-thread calls are not
+  caught. Marshal with `InvokeOnMainThread(...)` or `MainThread.BeginInvokeOnMainThread(...)`.
 - **`LottieAnimation`, `LottieColor`, `AnimationKeypath`, `DefaultAnimationCache` are not
   main-actor bound** — parse and cache animations off the UI thread, then hand them to the view
   on the main thread.
@@ -455,36 +461,17 @@ Unlike the view, it can also be constructed straight from an animation
 
 ## Known limitations
 
-- **Colliding overloads are renamed from their Swift argument labels** — and those names changed
-  in SDK 0.19.0. Where an older package exposed a numeric `2` suffix, the member now spells out
-  the labels:
+- **Colliding overloads are named from their Swift argument labels:**
 
-  | Swift | before | now |
-  |---|---|---|
-  | `play(fromProgress:toProgress:loopMode:completion:)` | `Play(double?, double, …)` | `PlayFromProgressToProgressLoopModeCompletion` |
-  | `play(fromFrame:toFrame:loopMode:completion:)` | `Play2(double?, double, …)` | `PlayFromFrameToFrameLoopModeCompletion` |
-  | `frameTime(forProgress:)` | `FrameTime(double)` | `FrameTimeForProgress` |
-  | `frameTime(forTime:)` | `FrameTime2(double)` | `FrameTimeForTime` |
+  | Swift | C# |
+  |---|---|
+  | `play(fromProgress:toProgress:loopMode:completion:)` | `PlayFromProgressToProgressLoopModeCompletion` |
+  | `play(fromFrame:toFrame:loopMode:completion:)` | `PlayFromFrameToFrameLoopModeCompletion` |
+  | `frameTime(forProgress:)` | `FrameTimeForProgress` |
+  | `frameTime(forTime:)` | `FrameTimeForTime` |
 
-  (`CompatibleAnimationView` — the ObjC-compatibility shim — gets the same treatment with
-  `PlayFromProgressToProgressCompletion` / `PlayFromFrameToFrameCompletion`.) This is a
-  **source-breaking rename**: code written against an earlier package must be updated.
-- **One `[Obsolete("SB0001")]` stub in the whole surface**:
-  `DotLottieFile.LoadedFrom(byte[] data, string filename, DispatchQueue, handler)` has no
-  `@_cdecl` wrapper and will not run. Use `DotLottieFile.LoadedFromAsync(data, filename, queue)`
-  or one of the `NamedAsync` / `LoadedFromAsync` overloads instead.
-- **The `LottieAnimationView` initializers that *load* an animation for you are
-  `[Obsolete("SB0009")]` stubs that throw `NotSupportedException`** — the five that carry a
-  trailing `completion` closure (the dotLottie by-name / by-filepath / by-URL forms, plus the
-  remote-`NSUrl` one that reports its error through a closure). Their Swift signature carries an
-  `Optional` wider than one machine word with no wrapper to pass it through memory. Construct the
-  view plainly and load into it instead: `new LottieAnimationView()` + `view.Animation = …` or
-  `view.LoadAnimation(animationId, file)`, with `DotLottieFile.NamedAsync` / `LoadedFromAsync`
-  doing the loading. The closure-free initializers are unaffected —
-  `new LottieAnimationView(name, bundle, subdirectory)`,
-  `new LottieAnimationView(filePath, imageProvider, animationCache)`,
-  `new LottieAnimationView(filePath, animationId, dotLottieCache)` and
-  `new LottieAnimationView(url, animationId, dotLottieCache)` all work.
+  `CompatibleAnimationView`, the Objective-C compatibility view, uses
+  `PlayFromProgressToProgressCompletion` and `PlayFromFrameToFrameCompletion`.
 - **A C#-authored `ILottieURLSession` or `IAnyInterpolatable` is never called back.** Both
   interfaces carry `[Obsolete("SB0010")]`: none of their requirements is reverse-dispatchable, so
   implementing one in C# and handing it to Lottie compiles but never receives a call. *Consuming*
@@ -494,15 +481,6 @@ Unlike the view, it can also be constructed straight from an animation
 - **`LottieLogger` cannot be constructed with custom handlers.** Its only initializer takes four
   `@autoclosure` closures, a shape the bridge can't marshal, so it is an `[Obsolete("SB0005")]`
   stub that throws. Use `LottieLogger.Shared` / `LottieLogger.PrintToConsole`.
-- **Some convenience arities are suppressed as ambiguous.** Where two Swift initializers reduce
-  to the same C# arity once defaults are applied, the generator refuses both rather than picking
-  one — e.g. there is no one-argument `new LottieAnimationView(animation)` (it would collide with
-  `new LottieAnimationView(CGRect)`). Pass the fuller form, or set `view.Animation` after
-  construction as the samples above do. `LottieAnimationLayer` is not affected and does accept
-  `new LottieAnimationLayer(animation)`.
-- **The synchronous dotLottie loaders return `SwiftResult<DotLottieFile, ExistentialContainer1>`**
-  — the error side is an unwrapped Swift existential that is impractical to inspect from C#. Use
-  the `Task`-returning overloads, which throw a `SwiftException` (carrying `DotLottieError`).
 - **Swift struct value semantics are lost** — see [translation rules](#swift--c-translation-rules).
   Assign whole values (`LottieConfiguration.Shared = new LottieConfiguration(...)`) rather than
   mutating a property on a value you read back.
@@ -525,7 +503,7 @@ Unlike the view, it can also be constructed straight from an animation
 
 Beyond these, the test app covers loading, playback lifecycle, loop modes, speed, scrubbing,
 value providers (float/size/point/color, including `SetValueProvider`), keypaths, caching,
-`LottieAnimationLayer`, and the animated controls — with no permanently-skipped cases.
+`LottieAnimationLayer`, and the animated controls.
 
 ## Reference links
 

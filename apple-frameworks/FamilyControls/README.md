@@ -30,7 +30,7 @@ var center = AuthorizationCenter.Shared;
 var status = AuthorizationStatus.NotDetermined;
 if (status.Tag == AuthorizationStatus.CaseTag.Approved)
 {
-    // App is authorised to read or apply Screen Time restrictions.
+    // App is authorized to read or apply Screen Time restrictions.
 }
 ```
 

@@ -47,7 +47,7 @@ The generator applies a few consistent transforms over the Swift names. Knowing 
 | Swift | C# | Rule |
 |---|---|---|
 | `func response() async throws` | `GetResponseAsync(CancellationToken = default)` | `async` methods gain an `Async` suffix, return `Task`/`Task<T>`, and accept a trailing defaulted `CancellationToken`; an argument-less async member is emitted on the type with a **`Get` prefix**, so it is `GetResponseAsync()`, not `ResponseAsync()` |
-| `MusicLibraryRequest<Song>.response()` | `ResponseAsync()` (extension method) | the specializations the CSM engine emits for a generic parent arrive as extension methods in `MusicLibraryRequest{Item}CsmExtensions` and keep the plain name — call them as `request.ResponseAsync()` |
+| `MusicLibraryRequest<Song>.response()` | `GetResponseAsync()` (extension method) | the per-item-type forms arrive as extension methods in classes such as `MusicLibraryRequestMusicKit_SongCsmExtensions` and follow the same `Get` prefix rule, so call them as `request.GetResponseAsync()` |
 | `MusicAuthorization.request()` | `MusicAuthorization.RequestAsync()` | static async factory, same rules |
 | `request.term` | `request.Term` | properties are PascalCase |
 | `var limit: Int?` | `int? Limit` | Swift `Int` projects to `int`; optionals to nullable `int?` |
@@ -90,7 +90,7 @@ if (!subscription.CanPlayCatalogContent)
 }
 
 // 3. Ask the catalog for search suggestions for a term.
-using var request = MusicCatalogSearchSuggestionsRequest.Create("daft punk");
+using var request = new MusicCatalogSearchSuggestionsRequest("daft punk");
 using var response = await request.GetResponseAsync();
 
 foreach (var suggestion in response.Suggestions)
@@ -128,7 +128,7 @@ switch (result.Tag)
 }
 ```
 
-Singletons: `MusicAuthorization.Status.NotDetermined`, `.Denied`, `.Restricted`, `.Authorized`. `CaseTag` values are `NotDetermined = 0`, `Denied = 1`, `Restricted = 2`, `Authorized = 3`.
+Singletons: `MusicAuthorization.Status.NotDetermined`, `.Denied`, `.Restricted`, `.Authorized`. `CaseTag` cases are `NotDetermined`, `Denied`, `Restricted` and `Authorized`.
 
 > `MusicAuthorization` and `MusicAuthorization.Status` are `ISwiftObject` types. `RequestAsync()` hands you a `Status` you own — `using` it. `CurrentStatus` and the static singletons are managed by the binding; treat them as borrowed reads.
 
@@ -201,7 +201,7 @@ foreach (Song song in response.Songs)
 Unlike the search request above, `MusicCatalogSearchSuggestionsRequest` **is** directly constructible — it's the most ergonomic catalog entry point from C#:
 
 ```csharp
-using var request = MusicCatalogSearchSuggestionsRequest.Create("radioh");
+using var request = new MusicCatalogSearchSuggestionsRequest("radioh");
 using MusicCatalogSearchSuggestionsResponse response = await request.GetResponseAsync();
 
 foreach (MusicCatalogSearchSuggestionsResponse.Suggestion s in response.Suggestions)
@@ -237,9 +237,9 @@ request.Offset = 0;      // int?
 // (a CSM factory exists too: MusicRecentlyPlayedRequestMusicKit_SongCsmExtensions.FromMusicKitSong())
 ```
 
-**There is currently no way to run it from C#.** Swift's `response()` on this type is `async` and returns a type mentioning the parent's own generic parameter, which the generator does not project — neither a `GetResponseAsync`/`ResponseAsync` member nor a CSM specialization of it is emitted, so the configured request has no execution path. `MusicCatalogResourceRequest<T>` is in the same position (and has no public constructor either). For library content, `MusicLibraryRequest<T>` does get an emitted `ResponseAsync()` extension method per item type.
+**There is currently no way to run it from C#.** Swift's `response()` method on this type is `async` and returns a type parameterized by the parent's generic type, which is not bound in C#. Neither a `GetResponseAsync` / `ResponseAsync` member nor a per-type extension method is available, so the configured request cannot be executed. `MusicCatalogResourceRequest<T>` has the same limitation (and also has no public constructor). For library content, `MusicLibraryRequest<T>` does provide a `GetResponseAsync()` extension method per item type.
 
-`RecentlyPlayedMusicItem` is a projected enum over `Album`, `Playlist`, `Station` (`CaseTag`: `Album = 0`, `Playlist = 1`, `Station = 2`).
+`RecentlyPlayedMusicItem` is a projected enum over `Album`, `Playlist`, `Station` (`CaseTag`: `Album`, `Playlist`, `Station`).
 
 ## Library search
 
@@ -285,7 +285,7 @@ bool more = songs.HasNextBatch;              // paged results available?
 foreach (Song s in songs) { /* … */ }
 ```
 
-It also exposes the Swift `Collection` index helpers (`Index`, `FormIndex`, `Distance`, `StartIndex`, `EndIndex`) in both `int` and `nint` overloads — concrete methods, not stubs (validated by the test app).
+It also exposes the Swift `Collection` index helpers as concrete methods: `StartIndex` and `EndIndex` (with `nint` counterparts `StartIndexNative` and `EndIndexNative`), `Index`, `IndexBefore`, `IndexAfter`, and `Distance` in both `int` and `nint` overloads, and `FormIndexBefore` and `FormIndexAfter`, which take a `ref nint`.
 
 `Track` is a projected enum unifying `Song` and `MusicVideo`:
 
@@ -294,7 +294,7 @@ It also exposes the Swift `Collection` index helpers (`Index`, `FormIndex`, `Dis
 Track t = Track.Song(song);
 
 // inspect
-switch (t.Tag)                               // CaseTag: Song = 0, MusicVideo = 1
+switch (t.Tag)                               // CaseTag: Song, MusicVideo
 {
     case Track.CaseTag.Song:
         if (t.TryGetSong(out Song s)) using (s) { /* … */ }
@@ -333,27 +333,30 @@ player.BeginSeekingBackward();
 player.EndSeeking();
 ```
 
-Playback state and tunables (`virtual` properties on `MusicPlayer`):
+Playback state properties on `MusicPlayer`:
 
 | Member | Type | |
 |---|---|---|
 | `State` | `MusicPlayer.StateInfo` | live playback state object |
 | `IsPreparedToPlay` | `bool` | |
 | `PlaybackTime` | `double` | current position, seconds (get/set to seek) |
-| `PlaybackStatus` | `MusicPlayer.PlaybackStatus` | `Stopped`/`Playing`/`Paused`/`Interrupted`/`SeekingForward`/`SeekingBackward` |
-| `PlaybackRate` | `float` | |
-| `RepeatMode` | `MusicPlayer.RepeatMode?` | `None`/`One`/`All` |
-| `ShuffleMode` | `MusicPlayer.ShuffleMode?` | `Off`/`Songs` |
-| `AudioVariant` | `AudioVariant?` | currently playing variant |
 
-`MusicPlayer.StateInfo` mirrors the live values (`PlaybackStatus`, `PlaybackRate`, `RepeatMode`, `ShuffleMode`, `AudioVariant`):
+`MusicPlayer.StateInfo` holds the live playback values:
+
+| Member | Type | |
+|---|---|---|
+| `PlaybackStatus` | `MusicPlayer.PlaybackStatus` | `Stopped`/`Playing`/`Paused`/`Interrupted`/`SeekingForward`/`SeekingBackward` (read-only) |
+| `PlaybackRate` | `float` | get/set |
+| `RepeatMode` | `MusicPlayer.RepeatMode?` | `None`/`One`/`All` (get/set) |
+| `ShuffleMode` | `MusicPlayer.ShuffleMode?` | `Off`/`Songs` (get/set) |
+| `AudioVariant` | `AudioVariant?` | currently playing variant (read-only) |
 
 ```csharp
 MusicPlayer.StateInfo state = player.State;
 if (state.PlaybackStatus == MusicPlayer.PlaybackStatus.Playing) { /* … */ }
 ```
 
-`PlaybackStatus` values: `Stopped = 0`, `Playing = 1`, `Paused`, `Interrupted`, `SeekingForward`, `SeekingBackward = 5`. `RepeatMode`: `None = 0`, `One = 1`, `All = 2`. `ShuffleMode`: `Off = 0`, `Songs = 1`.
+`PlaybackStatus` cases: `Stopped`, `Playing`, `Paused`, `Interrupted`, `SeekingForward`, `SeekingBackward`. `RepeatMode`: `None`, `One`, `All`. `ShuffleMode`: `Off`, `Songs`.
 
 ### Building & setting the queue
 
@@ -369,15 +372,15 @@ await ApplicationMusicPlayer.Shared.PlayAsync();
 using var queue2 = new ApplicationMusicPlayer.QueueInfo(playlist, startPlaylistEntry); // (Playlist, Playlist.Entry)
 ```
 
-The base `MusicPlayer.Queue` type can also be built from arrays of playable items via static factories (`FromSwift_SwiftArray_MusicKit_Song_MusicKit_Song`, `…_Album_…`, `…_Playlist_…`, `…_Track_…`) when you already hold a `Swift.SwiftArray<T>`.
+`MusicPlayer.Queue` and `ApplicationMusicPlayer.QueueInfo` can also be built from arrays of playable items via static factories (`FromSwiftSwiftArrayMusicKitSongMusicKitSong`, `FromSwiftSwiftArrayMusicKitAlbumMusicKitAlbum`, `FromSwiftSwiftArrayMusicKitPlaylistMusicKitPlaylist`, `FromSwiftSwiftArrayMusicKitTrackMusicKitTrack`) when you already hold a `Swift.SwiftArray<T>`.
 
-You can insert entries into an existing queue (overloads accept a single item, an `IEnumerable<T>`, or a `Queue.Entry`, plus a position):
+You can insert entries into an existing queue. `InsertAsync` takes a single item or a `Queue.Entry` plus a position, and `InsertMusicKitSongAsync`, `InsertMusicKitAlbumAsync`, `InsertMusicKitPlaylistAsync` and `InsertMusicKitTrackAsync` take an `IEnumerable<T>` plus a position:
 
 ```csharp
 await player.Queue.InsertAsync(song, MusicPlayer.Queue.EntryInsertionPosition.Tail);
 ```
 
-`EntryInsertionPosition`: `AfterCurrentEntry = 0`, `Tail = 1`.
+`EntryInsertionPosition`: `AfterCurrentEntry`, `Tail`.
 
 `QueueInfo.Entries` is an indexed collection of `MusicPlayer.Queue.Entry`; each `Entry` exposes `Id`, `Title`, `Subtitle` (`string?`), `Artwork` (`Artwork?`), `Item` (`MusicPlayer.Queue.Entry.ItemKind?`, a `Song`/`MusicVideo` projected enum), `StartTime`/`EndTime` (`double?`), `IsTransient` (`bool`). The currently-playing entry is `player.Queue.CurrentEntry`.
 
@@ -405,18 +408,22 @@ await library.AddAsync(album);            // overloads: Album / MusicVideo / Pla
 using Playlist playlist = await library.CreatePlaylistAsync("Road Trip",
     description: "Summer 2026", authorDisplayName: "Me");
 
-// Create a playlist seeded with items:
-using Playlist seeded = await library.CreatePlaylistAsync("Faves", null, null,
-    new[] { song1, song2 });              // IEnumerable<Song> (also Album/MusicVideo/Playlist/Track overloads)
+// Create a playlist seeded with items (CreatePlaylistMusicKitAlbumAsync, …MusicVideo…, …Playlist…
+// and …Track… take the other item types):
+using Playlist seeded = await library.CreatePlaylistMusicKitSongAsync("Faves",
+    new[] { song1, song2 });              // IEnumerable<Song>
 
 // Add an item to an existing playlist (returns the updated playlist):
 using Playlist updated = await library.AddAsync(song, playlist);
 
-// Edit playlist metadata / contents:
+// Edit playlist metadata:
 using Playlist edited = await library.EditAsync(playlist, name: "New Name");
+
+// Replace playlist contents (EditMusicKitAlbumAsync and the other item types work the same way):
+using Playlist replaced = await library.EditMusicKitSongAsync(playlist, new[] { song1, song2 });
 ```
 
-`MusicLibrary.Error` is a projected enum with singletons `Unknown`, `PermissionDenied`, `UnableToAddItem`, `ItemAlreadyAdded`, `PlaylistNotInLibrary`, `AddToPlaylistFailed`, `CreatePlaylistFailed`, `EditPlaylistFailed` (`CaseTag` `0`…`7`). Failed library calls throw a Swift error carrying one of these — catch the `Swift.Runtime.SwiftException` family.
+`MusicLibrary.Error` is a projected enum with singletons `Unknown`, `PermissionDenied`, `UnableToAddItem`, `ItemAlreadyAdded`, `PlaylistNotInLibrary`, `AddToPlaylistFailed`, `CreatePlaylistFailed`, `EditPlaylistFailed`, each with a matching `CaseTag` case. Failed library calls throw a Swift error carrying one of these, so catch `Swift.Runtime.SwiftException`.
 
 > The `MusicLibraryRequest<T>` / `MusicLibrarySectionedRequest<…>` generic request types are present in the bindings for traversing the library by item type, with per-item-type extension classes (`MusicLibraryRequestMusicKit_SongCsmExtensions`, etc.). They're advanced surface; reach for `MusicLibrarySearchRequest` for straightforward lookups.
 
@@ -431,13 +438,15 @@ foreach (AudioVariant v in AudioVariantExtensions.AllCases)
 string atmos = AudioVariant.DolbyAtmos.GetDescription();
 ```
 
-- **`AudioVariant`**: `DolbyAtmos = 0`, `DolbyAudio = 1`, `Lossless = 2`, `HighResolutionLossless = 3`, `LossyStereo = 4`, `SpatialAudio = 5` (the last requires iOS 17.2 / macOS 14.2). `AudioVariantExtensions.AllCases` + `GetDescription()`.
-- **`ContentRating`**: `Clean = 0`, `Explicit = 1`.
-- **`MusicCatalogChartKind`**: `MostPlayed = 0`, `CityTop = 1`, `DailyGlobalTop = 2`. `MusicCatalogChartKindExtensions.AllCases` + `GetDescription()`.
-- **`MusicPropertySource`**: `Catalog = 0`, `Library = 1`. `MusicPropertySourceExtensions.AllCases`.
-- **`Curator.Kind2`** (`Editorial = 0`, `External = 1`), **`Playlist.Kind2`** (`Editorial = 0`, `External = 1`, `PersonalMix = 2`, `Replay = 3`, `UserShared = 4`): nested plain enums. The `2` is the generator disambiguating the nested `Kind` type from the sibling `Kind` property on the same class — the property is `curator.Kind`, its type is `Curator.Kind2`.
+- **`AudioVariant`**: `DolbyAtmos`, `DolbyAudio`, `Lossless`, `HighResolutionLossless`, `LossyStereo`, `SpatialAudio` (the last requires iOS 17.2 / macOS 14.2). `AudioVariantExtensions.AllCases` + `GetDescription()`.
+- **`ContentRating`**: `Clean`, `Explicit`.
+- **`MusicCatalogChartKind`**: `MostPlayed`, `CityTop`, `DailyGlobalTop`. `MusicCatalogChartKindExtensions.AllCases` + `GetDescription()`.
+- **`MusicPropertySource`**: `Catalog`, `Library`. `MusicPropertySourceExtensions.AllCases`.
+- **`Curator.Kind2`** (`Editorial`, `External`), **`Playlist.Kind2`** (`Editorial`, `External`, `PersonalMix`, `Replay`, `UserShared`): nested plain enums. The `2` suffix avoids a name collision between the nested `Kind` type and the `Kind` property on the same class, so `curator.Kind` has type `Curator.Kind2`.
 
-`MusicTokenRequestError` is a projected enum (singletons `Unknown`, `PermissionDenied`, `UserTokenRevoked`, `UserNotSignedIn`, `PrivacyAcknowledgementRequired`, `DeveloperTokenRequestFailed`, `UserTokenRequestFailed`; `CaseTag` `0`…`6`) used by the token-provider types (`MusicUserTokenProvider`, `DefaultMusicTokenProvider`, `MusicTokenRequestOptions`).
+Compare cases by name, because the numeric values of these C# enums do not match Swift's case order.
+
+`MusicTokenRequestError` is a projected enum (singletons `Unknown`, `PermissionDenied`, `UserTokenRevoked`, `UserNotSignedIn`, `PrivacyAcknowledgementRequired`, `DeveloperTokenRequestFailed`, `UserTokenRequestFailed`, each with a matching `CaseTag` case) used by the token-provider types (`MusicUserTokenProvider`, `DefaultMusicTokenProvider`, `MusicTokenRequestOptions`).
 
 ## What you can and can't construct
 
@@ -445,13 +454,13 @@ This is the most important practical caveat for MusicKit's request types. Swift 
 
 | Request type | Constructible from C#? | How |
 |---|---|---|
-| `MusicCatalogSearchSuggestionsRequest` | ✅ | `MusicCatalogSearchSuggestionsRequest.Create(term)` (generated) or `.Create(term, MusicCatalogSearchTypes)` (shim) |
+| `MusicCatalogSearchSuggestionsRequest` | ✅ | `new MusicCatalogSearchSuggestionsRequest(term)` (generated) or `MusicCatalogSearchSuggestionsRequest.Create(term, MusicCatalogSearchTypes)` (shim) |
 | `MusicPersonalRecommendationsRequest` | ✅ | `new MusicPersonalRecommendationsRequest()` |
 | `MusicRecentlyPlayedRequest<T>` | ⚠️ | `new MusicRecentlyPlayedRequest<T>()` constructs, but **no `response` member is emitted** for it — see [Recently played](#recently-played) |
 | `MusicCatalogResourceRequest<T>` | ❌ | **no public constructor emitted.** The only construction path is the CSM factory `MusicCatalogResourceRequestMusicKit_GenreCsmExtensions.FromMusicKitGenre()`, and no `response` member is emitted for this type either |
 | `MusicCatalogSearchRequest` | ✅ | `MusicCatalogSearchRequest.Create(term, MusicCatalogSearchTypes)` (array-shim factory) |
 | `MusicLibrarySearchRequest` | ✅ | `MusicLibrarySearchRequest.Create(term, MusicLibrarySearchTypes)` (array-shim factory) |
-| `MusicCatalogChartsRequest` | ❌ | **no public constructor emitted, and no shim** — configure (`Limit`/`Offset`/`IncludeTopResults`) and call `GetResponseAsync()` only on an instance you already hold |
+| `MusicCatalogChartsRequest` | ❌ | **no public constructor or shim.** You can configure (`Limit`/`Offset`) and call `GetResponseAsync()` only on an instance you already hold |
 
 ```csharp
 // Catalog term search — construct via the array-shim factory:
@@ -474,7 +483,7 @@ The bitmask is validated: a value carrying bits outside the corresponding `Music
 
   The static singletons (`MusicLibrary.Shared`, `ApplicationMusicPlayer.Shared`, `SystemMusicPlayer.Shared`) and the `MusicAuthorization.Status` singletons are framework-owned — read them, don't dispose them.
 
-- **Async.** Every `…Async` method returns a `Task`/`Task<T>` and accepts a trailing defaulted `CancellationToken`, so you can cancel an in-flight call. Continuations resume on a thread-pool thread — marshal back to your UI thread before touching UI.
+- **Async.** Every `…Async` method returns a `Task`/`Task<T>` and accepts a trailing defaulted `CancellationToken`. Canceling the token asks the Swift task to cancel, and the returned task then reports what Swift actually did: it is canceled if Swift throws `CancellationError`, and otherwise it completes or faults with Swift's own result or error. To stop waiting right away, use `task.WaitAsync(token)`. Continuations resume on a thread-pool thread, so marshal back to your UI thread before touching UI.
 
 - **Async sequences.** `MusicSubscription.SubscriptionUpdates` is an `IAsyncEnumerable<MusicSubscription>` and is effectively infinite; enumerate it on a long-lived background task keyed to your app's lifetime, not a screen's.
 

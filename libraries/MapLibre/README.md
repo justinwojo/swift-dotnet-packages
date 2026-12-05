@@ -9,7 +9,7 @@ family) is Objective-C/Objective-C++ over a C++ rendering core, distributed as t
 
 ## Source
 
-- Upstream: `https://github.com/maplibre/maplibre-native` (`ios-v6.28.0`)
+- Upstream: `https://github.com/maplibre/maplibre-native` (`ios-v6.31.0`)
 - Distribution: `MapLibre.dynamic.xcframework.zip` (zip mode)
 - Module: pure Objective-C clang module (`framework module MapLibre`, umbrella `MapLibre.h`)
 

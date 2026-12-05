@@ -31,9 +31,10 @@ appearance.BorderWidth = 2.0;
 ### Configure and present
 
 ```csharp
-// Construct PaymentSheet with a PaymentIntent client secret produced by your backend.
-// var sheet = new PaymentSheet(paymentIntentClientSecret, configuration);
-// sheet.Present(from: viewController, completion: result => { ... });
+// Create the PaymentSheet with a PaymentIntent client secret produced by your backend.
+var sheet = PaymentSheet.CreateWithPaymentIntentClientSecretConfiguration(
+    paymentIntentClientSecret, configuration);
+sheet.Present(viewController, result => { /* check result.Tag */ });
 ```
 
 ### Address collection

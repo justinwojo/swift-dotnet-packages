@@ -53,9 +53,9 @@ A `FamilyActivitySelection` is the central value: it's the set of apps, categori
 
 | Property | C# type | What you get |
 |---|---|---|
-| `ApplicationTokens` | `Swift.SwiftSet<IntPtr>` | opaque application tokens — count them, store them, pass them on; you **cannot** read an app name or bundle ID from them |
-| `CategoryTokens` | `Swift.SwiftSet<IntPtr>` | opaque category tokens |
-| `WebDomainTokens` | `Swift.SwiftSet<IntPtr>` | opaque web-domain tokens |
+| `ApplicationTokens` | `Swift.SwiftSet<Swift.ManagedSettings.Token<Swift.ManagedSettings.Application>>` | opaque application tokens you can count, store, and pass on, but you **cannot** read an app name or bundle ID from them |
+| `CategoryTokens` | `Swift.SwiftSet<Swift.ManagedSettings.Token<Swift.ManagedSettings.ActivityCategory>>` | opaque category tokens |
+| `WebDomainTokens` | `Swift.SwiftSet<Swift.ManagedSettings.Token<Swift.ManagedSettings.WebDomain>>` | opaque web-domain tokens |
 | `Applications` | `IReadOnlySet<Swift.ManagedSettings.Application>` | the selected applications as ManagedSettings values |
 | `Categories` | `IReadOnlySet<Swift.ManagedSettings.ActivityCategory>` | the selected categories |
 | `WebDomains` | `IReadOnlySet<Swift.ManagedSettings.WebDomain>` | the selected web domains |
@@ -101,8 +101,10 @@ catch (Swift.Runtime.SwiftException ex)
 `AuthorizationCenter.Shared.AuthorizationStatus` returns an `AuthorizationStatus` — a wrapper over the Swift enum. Discriminate with `.Tag` against the `CaseTag` enum, or compare against the static singletons:
 
 ```csharp
-public enum CaseTag : uint { NotDetermined = 0, Denied = 1, Approved = 2 }
+public enum CaseTag : uint { NotDetermined, Denied, Approved, ApprovedWithDataAccess }
 ```
+
+Compare cases by name, because the numeric values of this C# enum do not match Swift's case order. `ApprovedWithDataAccess` requires iOS 26.4 and is present only in the package's Xcode 27 builds.
 
 ```csharp
 var status = AuthorizationCenter.Shared.AuthorizationStatus;
@@ -118,7 +120,7 @@ switch (status.Tag)
 if (status == AuthorizationStatus.Approved) { /* … */ }
 ```
 
-`AuthorizationStatus` static singletons: `NotDetermined`, `Denied`, `Approved`. Other members: `Description` (`string`), `RawValue` (`int`), `Tag` (`CaseTag`). It implements value equality (`==`, `!=`, `Equals`).
+`AuthorizationStatus` static singletons: `NotDetermined`, `Denied`, `Approved`, and `ApprovedWithDataAccess` in the Xcode 27 builds. Other members: `Description` (`string`), `RawValue` (`int`), `Tag` (`CaseTag`). It implements value equality (`==`, `!=`, `Equals`).
 
 ## The activity selection
 
@@ -167,16 +169,19 @@ FamilyActivitySelection restored = FamilyActivitySelection.DecodeFromJson(bytes)
 ```csharp
 public enum FamilyControlsError : int
 {
-    Restricted = 0,
-    Unavailable = 1,
-    InvalidAccountType = 2,
-    InvalidArgument = 3,
-    AuthorizationConflict = 4,
-    AuthorizationCanceled = 5,
-    NetworkError = 6,
-    AuthenticationMethodUnavailable = 7,   // iOS 16+
+    Restricted,
+    Unavailable,
+    InvalidAccountType,
+    InvalidArgument,
+    AuthorizationConflict,
+    AuthorizationCanceled,
+    NetworkError,
+    AuthenticationMethodUnavailable,   // iOS 16+
+    Unauthorized,                      // iOS 26.4+, Xcode 27 builds only
 }
 ```
+
+As with `CaseTag`, compare these values by name rather than by number.
 
 Each value carries localized text via an extension method:
 
@@ -216,7 +221,7 @@ using var selection = new FamilyActivitySelection();
 ```
 
 - **`AuthorizationStatus` singletons** (`Approved`, etc.) are cached and must not be disposed — disposing a cached singleton is a no-op by design, but don't wrap them in `using`.
-- **Authorization is async and may prompt.** `RequestAuthorizationAsync` shows system UI on a device; await it off the UI thread is fine, but marshal back before touching your UI. Pass a `CancellationToken` to cancel.
+- **Authorization is async and may prompt.** `RequestAuthorizationAsync` shows system UI on a device. Awaiting it off the UI thread is fine, but marshal back before touching your UI. Passing a `CancellationToken` asks Swift to cancel, and the task then reports what Swift actually did.
 - **`AuthorizationCenter.Shared`** is a process-wide singleton; fetch it where you need it rather than caching a field.
 
 ## Reference links

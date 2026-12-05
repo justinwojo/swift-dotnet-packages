@@ -49,7 +49,7 @@ The generator applies a few consistent transforms over the Swift names:
 | `enum TranslationError { case nothingToTranslate }` | `TranslationError.NothingToTranslate` (static property) | error cases project to static singletons on a wrapper class |
 | `enum LanguageAvailability.Status` | `LanguageAvailability.Status` | a plain C# `enum` (no payload) backed by `int` |
 
-Every `*Async` method also accepts a trailing `CancellationToken` (defaulted), so you can cancel an in-flight call.
+Every `*Async` method also accepts a trailing `CancellationToken` (defaulted). Canceling it asks Swift to cancel the call, and the `Task` then reports what Swift actually did. To stop waiting right away, use `task.WaitAsync(token)`.
 
 ## Quick start
 
@@ -217,11 +217,13 @@ public Task<LanguageAvailability.Status> StatusMethodAsync(
 
 `LanguageAvailability.Status` is a plain `enum` (`int`-backed):
 
-| Case | Value | Meaning |
-|---|---|---|
-| `Installed` | 0 | model downloaded and ready |
-| `Supported` | 1 | pairing supported, model not yet downloaded |
-| `Unsupported` | 2 | pairing not supported |
+| Case | Meaning |
+|---|---|
+| `Installed` | model downloaded and ready |
+| `Supported` | pairing supported, model not yet downloaded |
+| `Unsupported` | pairing not supported |
+
+Compare cases by name, because the numeric values do not match Swift's case order.
 
 ```csharp
 if (status == LanguageAvailability.Status.Unsupported)
@@ -240,8 +242,8 @@ public Configuration(
 
 | Member | Type | |
 |---|---|---|
-| `Source` | `Swift.Foundation.Locale.Language?` (get) | requested source language (null = auto-detect) |
-| `Target` | `Swift.Foundation.Locale.Language?` (get) | requested target language (null = system choice) |
+| `Source` | `Swift.Foundation.Locale.Language?` (get/set) | requested source language (null = auto-detect) |
+| `Target` | `Swift.Foundation.Locale.Language?` (get/set) | requested target language (null = system choice) |
 | `Version` | `int` (get) | bump to force a re-translation of the same content |
 | `Invalidate()` | `void` | invalidate the current configuration |
 
@@ -304,7 +306,7 @@ using var request = new TranslationSession.Request("Hello");
 ```
 
 - **Cold async sequences.** `BatchResponse` (and its `AsyncIterator`) start the underlying Swift `AsyncSequence` when you begin enumerating. Don't enumerate the same `BatchResponse` twice.
-- **Cancellation.** Pass a `CancellationToken` to any `*Async` call, or call `session.Cancel()` to stop in-flight work.
+- **Cancellation.** Pass a `CancellationToken` to any `*Async` call, or call `session.Cancel()`, to ask Swift to stop in-flight work. The `Task` reports what Swift actually did, so use `task.WaitAsync(token)` if you need to stop waiting right away.
 - **Session lifetime.** A SwiftUI-vended `TranslationSession` is only useful while the `.translationTask` context that produced it is alive. A session you constructed yourself is owned by you — dispose it when you are done.
 
 ## Reference links

@@ -4,7 +4,7 @@ Native Swift interop bindings for popular Swift libraries on .NET. Each package 
 
 ## Apple frameworks
 
-Bindings against the system-installed Apple SDKs. Multi-TFM: `net10.0-ios26.2`, `net10.0-macos26.2`, `net10.0-maccatalyst26.2`, `net10.0-tvos26.2` (TFMs available depend on the framework). See [Apple framework support](#apple-framework-support) below for build-host requirements.
+Bindings against the system-installed Apple SDKs. Each package targets iOS, macOS, Mac Catalyst and tvOS where the framework is available on that platform. See [Apple framework support](#apple-framework-support) below for build-host and consumer requirements.
 
 | Package | Description | Version | Guide |
 |---|---|---|---|
@@ -95,6 +95,7 @@ Apple-framework packages bind the system SDK directly. There is no SPM checkout 
 
 - .NET 10 with Xcode 26 or 27, or .NET 11 with Xcode 27.2. Any Xcode 26 or 27 minor version works (for example, 26.5) as long as you install the .NET workload released for it. See [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain) to pick a toolchain. Use a versionless target framework (`net10.0-ios`, `net11.0-ios`, or the matching `-macos`, `-maccatalyst`, or `-tvos` TFM). Each package includes 1 build per pairing (`net10.0-<platform>26.0`, `net10.0-<platform>27.2`, and `net11.0-<platform>27.2`), and NuGet restores the one matching your toolchain. Pinning an older platform version (for example, `net10.0-ios18.0`) fails restore with `NU1202`. The target framework sets the .NET platform version you compile against, not your app's deployment minimum. Set your deployment minimum separately with `<SupportedOSPlatformVersion>`.
 - A package for a framework that first ships in a newer SDK includes only that SDK's builds. `SwiftBindings.Apple.MusicUnderstanding` (new in the Xcode 27 SDKs) has only `net10.0-<platform>27.2` and `net11.0-<platform>27.2` builds, so it requires Xcode 27.2 or later. A .NET 10 app on Xcode 26 cannot restore it (`NU1202`).
+- Every package in this repository uses `SwiftBindings.Runtime` 11.1. If your app also uses a binding you generated yourself, rebuild it with `SwiftBindings.Sdk` 11.1 or later, because the 11.1 runtime throws an exception when it loads a binding built with 11.0.
 
 ## Sample app
 

@@ -26,7 +26,7 @@ using Foundation;
 using ProximityReader;
 
 // A purchase for $1.99 USD
-var amount = NSDecimalNumber.FromString("1.99");
+var amount = new NSDecimalNumber("1.99");
 var transaction = new PaymentCardTransactionRequest(
     amount,
     currencyCode: "USD",

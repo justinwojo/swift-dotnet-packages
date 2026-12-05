@@ -89,7 +89,7 @@ Console.WriteLine($"passcode={passcode}, discriminator={discriminator}");
 ## Setup payloads
 
 `MTRSetupPayload` is the validated, structured form of a Matter onboarding code.
-Construct it three ways:
+Construct it from a code string or from its parts:
 
 ```csharp
 // 1. From a QR / manual pairing code string
@@ -183,7 +183,7 @@ controller.CancelCommissioningForNodeID(nodeID, out error);
 ## Clusters & the rest of the surface
 
 Matter models every device capability as a **cluster**. The binding emits one
-type family per cluster — 146 `MTRBaseCluster…` types and 140 `MTRCluster…` types
+type family per cluster, as `MTRBaseCluster…` and `MTRCluster…` types
 (e.g. `MTRBaseClusterOnOff`, `MTRBaseClusterLevelControl`, `MTRBaseClusterColorControl`)
 plus hundreds of per-cluster command/response/struct/event types
 (`MTR<Cluster>Cluster<Thing>`). There are also frozen enums for protocol values

@@ -21,7 +21,7 @@ dotnet add package SwiftBindings.BlinkID
 
 ```csharp
 using BlinkID;
-using BlinkID.BlinkIDSDK;
+using static BlinkID.BlinkIDSDK;
 
 // 1. Initialize the SDK with your Microblink license key.
 using var settings = new BlinkIDSdkSettings(
@@ -31,7 +31,7 @@ using var settings = new BlinkIDSdkSettings(
     downloadResources:   true,
     resourceDownloadUrl: "https://models.cdn.microblink.com/resources");
 
-var sdk = await BlinkIDSdk.CreateBlinkIDSdkAsync(settings);
+var sdk = await BlinkIDSdkInfo.CreateBlinkIDSdkAsync(settings);
 
 // 2. Open a scanning session.
 using var sessionSettings = new BlinkIDSessionSettings();

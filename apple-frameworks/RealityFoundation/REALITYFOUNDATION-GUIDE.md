@@ -87,10 +87,23 @@ Entity copy = root.Clone(recursive: true);
 child.RemoveFromParent(preservingWorldTransform: false);
 ```
 
-> **Don't set the Observable transform on a detached entity.** Reading
-> `entity.ObservableValue.Transform` works; *writing* it when the entity is not
-> attached to a live `Scene` traps inside RealityKit's `willSet` hook. Guard with
+> **Writing the Observable transform.** Reading `entity.ObservableValue.Transform`
+> works. `ObservableValue` returns a copy of the Swift `Observable` struct, so
+> assigning `entity.ObservableValue.Transform` directly changes only that copy
+> (the compiler warns with `SB1003`). Read `ObservableValue` into a local, set its
+> `Transform`, and assign the local back to `entity.ObservableValue`. Only write it
+> on an entity attached to a live `Scene`, because writing the transform of a
+> detached entity traps inside RealityKit's `willSet` hook. Guard with
 > `if (entity.Scene is not null)` before assigning. See [Known limitations](#known-limitations).
+>
+> ```csharp
+> if (entity.Scene is not null)
+> {
+>     using var observable = entity.ObservableValue;
+>     observable.Transform = newTransform;
+>     entity.ObservableValue = observable;
+> }
+> ```
 
 ## Entities
 
@@ -137,6 +150,8 @@ anchor.AddChild(new Entity { Name = "child" }, preservingWorldTransform: false);
 `Translation` (`Vector3`). Getters **and** setters round-trip every lane:
 
 ```csharp
+using System.Numerics;
+
 using var t = Transform.Identity;
 t.Translation = new Vector3(1.5f, -2.5f, 3.5f);   // all 3 lanes survive
 t.Scale       = new Vector3(2f, 3f, 4f);
@@ -157,20 +172,20 @@ JSON round-trip is available via `EncodeToJson()` / `Transform.DecodeFromJson(by
 ## Components
 
 `Entity.Components` (`Entity.ComponentSet`) is the per-entity component bag.
-Reading the count is safe:
+It exposes `Count`, `IsEmpty`, and an indexer by `Entity.ComponentSet.Index`
+that returns an `IComponent`:
 
 ```csharp
 using var components = root.Components;
 int n = components.Count;
 ```
 
-The existential `Has(object componentType)` and `Remove(object componentType)`
-overloads (the `any Component` shape) are marked `[Obsolete(SB0001)]` — they
-call through `CallConvSwift` without a `@_cdecl` wrapper and the ABI may
-mismatch on AArch64. The typed `Set<T>(T component)` overload is also
-`[Obsolete(SB0001)]` for the same reason. The supported mutation path today is
-the `Set(IEnumerable<IComponent>)` overload (uses a `@_cdecl` wrapper) and
-reading `Count`; validate typed set/has on-device for your component types.
+To add or replace components, use the `Set` overload for the component type
+(for example `Set(DirectionalLightComponent)` or `Set(SpotLightComponent.Shadow)`),
+the generic `Set<T>(T component)`, or `Set(IEnumerable<IComponent>)`.
+`RemoveAll()` clears the set. Swift's `has(_:)` and `remove(_:)`, which take a
+component type, are not bound in this release. The package's tests read `Count`
+but do not exercise the `Set` overloads, so test them with your component types.
 
 The framework binds a large catalog of component types, e.g. `ModelComponent`,
 `CollisionComponent`, `AnchoringComponent`, `PhysicsBodyComponent`,
@@ -185,7 +200,7 @@ constructor-then-`Components.Set` pattern as in Swift.
 
 ```csharp
 MeshResource box = MeshResource.GenerateBox(size: 0.1f);          // also (width,height,depth, cornerRadius:, splitFaces:)
-MeshResource plane = MeshResource.GeneratePlane(width: 0.1f, height: 0.1f);
+MeshResource plane = MeshResource.GeneratePlaneWidthHeightCornerRadius(width: 0.1f, height: 0.1f);
 MeshResource sphere = MeshResource.GenerateSphere(radius: 0.1f);
 MeshResource cone = MeshResource.GenerateCone(height: 0.2f, radius: 0.1f);
 MeshResource cyl = MeshResource.GenerateCylinder(height: 0.2f, radius: 0.05f);
@@ -214,38 +229,22 @@ var modelEntity = new ModelEntity(box, new[] { (IMaterial)new SimpleMaterial() }
 
 Low-level mesh data is exposed through the generic buffer types `MeshBuffer<T>`,
 `MeshBuffers.Semantic<T>` (e.g. `MeshBuffers.Positions`, `.Normals`, `.Tangents`),
-and `MeshDescriptor`. **These generics have a NativeAOT runtime gap** — see below.
+and `MeshDescriptor`.
 
 ## Known limitations
 
-RealityFoundation exposes a broad surface, but a few paths have **confirmed
-runtime gaps** in the current SDK. The binding test app gates each one with
-`IsDynamicCodeSupported` or a `Scene` preflight so they're re-validated on
-every SDK rebuild. Avoid them:
+RealityFoundation exposes a broad surface, with one **known
+runtime trap** to guard against:
 
-1. **`Entity.ObservableValue.Transform` setter traps without a live Scene.**
-   Reading `root.ObservableValue.Transform` (and `.Position` / `.Scale`) is fine.
-   *Assigning* to it on a detached entity raises `EXC_BREAKPOINT` inside
-   RealityKit's `re::ecs2::TransformComponent` `willSet` hook, which expects a
-   `Scene` to be driving the observation framework. Guard with
-   `if (entity.Scene is not null)` before writing, or only set transforms on
-   entities already attached to a running scene. (Won't-fix — no ABI route
-   bypasses a Swift property observer.)
-
-2. **NativeAOT generic-metadata gap for mesh buffers (deferred to 0.13.0).**
-   `MeshBuffer<T>`, `MeshBuffers.Semantic<T>`, and `UnsafeForceEffectBuffer<T>`
-   resolve correctly on the Mono interpreter (the simulator default) but fail on
-   NativeAOT / full-AOT builds (physical-device release), which trim the
-   generic-specialization metadata these types need. The test suite
-   capability-gates on `RuntimeFeature.IsDynamicCodeSupported` — it passes on
-   Mono/sim and skips on NativeAOT/device. If you ship NativeAOT, don't rely on
-   the typed mesh buffers.
-
-3. **`Entity.ComponentSet.Has` / `Remove` / typed `Set<T>` are `[Obsolete(SB0001)]`.**
-   These existential-shaped overloads call through `CallConvSwift` without a
-   `@_cdecl` wrapper; the ABI may mismatch on AArch64. Use
-   `Set(IEnumerable<IComponent>)` (which has a wrapper) for bulk mutation, and
-   read `Count` for inspection.
+**Writing `Entity.ObservableValue.Transform` traps without a live Scene.**
+Reading `entity.ObservableValue.Transform` (and `.Position` / `.Scale`) is fine.
+Writing it on a detached entity raises `EXC_BREAKPOINT` inside RealityKit's
+`re::ecs2::TransformComponent` `willSet` hook, which expects a `Scene` to be
+driving the observation framework. Guard with `if (entity.Scene is not null)`
+before writing, or only set transforms on entities already attached to a
+running scene. The binding can't work around this, because the trap is in a
+Swift property observer. Write through a local copy as shown in the
+[Quick start](#quick-start-build-an-entity-hierarchy) note.
 
 Everything in [Quick start](#quick-start-build-an-entity-hierarchy) — entity
 construction, the hierarchy operations, `Name`/`IsEnabled`/`Id` round-trips,

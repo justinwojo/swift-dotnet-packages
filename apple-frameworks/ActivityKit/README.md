@@ -48,7 +48,7 @@ if (LiveActivity.AreActivitiesEnabled)
 }
 ```
 
-> Publishing to a physical device (NativeAOT)? Reflection-based serialization warns there; the [wiki guide](https://github.com/justinwojo/swift-dotnet-packages/wiki/ActivityKit) shows the source-generated variant for a warning-free publish.
+> When publishing with NativeAOT, reflection-based serialization produces trim and AOT warnings. The [wiki guide](https://github.com/justinwojo/swift-dotnet-packages/wiki/ActivityKit) shows the source-generated variant for a warning-free publish.
 
 Two more things are required, both standard for *any* Live Activity (Swift apps need them too):
 

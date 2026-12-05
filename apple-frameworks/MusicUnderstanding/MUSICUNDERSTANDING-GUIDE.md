@@ -29,7 +29,7 @@ The model is small. You open a `MusicUnderstandingSession` on an `AVAsset`, ask 
 ## Requirements & install
 
 - **Xcode 27.2 or later with .NET 10, or Xcode 27.2 with .NET 11.** Install the .NET workload released for your Xcode version (see [Choosing .NET and Xcode](https://github.com/justinwojo/swift-dotnet-bindings/wiki/Choosing-a-Toolchain)). MusicUnderstanding first ships in the Xcode 27 SDKs, so the package includes only Xcode 27.2 builds (`net10.0-ios27.2`, `net10.0-tvos27.2`, `net11.0-ios27.2`, `net11.0-tvos27.2`). There is no Xcode 26 build, so a .NET 10 app on Xcode 26 cannot restore it (`NU1202`).
-- **Target framework `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not the deployment minimum.
+- **Target framework `net10.0-ios27.2` / `net10.0-tvos27.2`** (or the `net11.0-` equivalents). This is the compile-SDK pin, not the deployment minimum. An app built with Xcode 27.2 can also use versionless `net10.0-ios` or `net10.0-tvos`, which restores the 27.2 build. A .NET 10 class library with a versionless target framework compiles against platform 26.0 and fails restore with `NU1202`, so pin 27.2 there.
 - **iOS 27.0 / tvOS 27.0 or later at runtime.** Set `<SupportedOSPlatformVersion>27.0</SupportedOSPlatformVersion>`, or guard calls with `OperatingSystem.IsIOSVersionAtLeast(27)` / `OperatingSystem.IsTvOSVersionAtLeast(27)`.
 - The app's `Info.plist` needs a `UIApplicationSceneManifest` (the Xcode 27.2 workloads fail an app without one, `MT7199`).
 - macOS and Mac Catalyst are not in the package yet: the framework is in their 27 SDKs, but no macOS 27 host has run the suite.
@@ -43,7 +43,7 @@ using AVFoundation;
 using CoreMedia;
 using Foundation;
 using MusicUnderstanding;
-using Swift;          // SwiftException<T>
+using Swift.Runtime;  // SwiftException<T>
 ```
 
 ## Naming conventions
@@ -180,7 +180,12 @@ await reader;
 
 ## Cancellation
 
-A `CancellationToken` passed to `AnalyzeAsync` cancels the underlying Swift task; the returned task faults with `OperationCanceledException`. `session.CancelAsync()` asks the session to stop whatever it is doing, and completes on an idle session too.
+A `CancellationToken` passed to `AnalyzeAsync` asks the underlying Swift task to cancel. The returned task then reports what the analysis actually did, so handle every outcome:
+
+- If the token is already canceled when you call `AnalyzeAsync`, the call never reaches Swift and the task is canceled with your token (`OperationCanceledException`).
+- If you cancel while the analysis runs, it may still complete, return early with only part of what you requested (the missing results are `null`), or fault with the framework's own error as a `SwiftException`. The task is canceled only if Swift throws `CancellationError`.
+
+To stop waiting right away, use `task.WaitAsync(token)`. `session.CancelAsync()` asks the session to stop whatever it is doing, and completes on an idle session too.
 
 ## Errors
 

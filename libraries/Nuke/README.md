@@ -13,8 +13,8 @@ dotnet add package SwiftBindings.Nuke
 ## Requirements
 
 - .NET 10.0+
-- Target frameworks: `net10.0-ios`, `net10.0-macos`, `net10.0-tvos`
-- iOS 15.0+ / macOS 12.0+ / tvOS 15.0+
+- Target frameworks: `net10.0-ios`, `net10.0-macos`, `net10.0-tvos`, and the matching `net11.0` TFMs
+- iOS 15.0+ / macOS 12.0+ (macOS 14.0+ on .NET 11) / tvOS 15.0+
 - macOS host for development
 
 ## Usage

@@ -91,8 +91,8 @@ var color255 = new LottieColor(255.0, 128.0, 64.0, 255.0,
 
 // Dynamic value providers for animation properties
 var floatProvider = new FloatValueProvider(0.75);
-var sizeProvider = new SizeValueProvider((Swift.CGSize)new CGSize(100, 200));
-var pointProvider = new PointValueProvider((Swift.CGPoint)new CGPoint(50, 75));
+var sizeProvider = new SizeValueProvider((Swift.CGSize)new CoreGraphics.CGSize(100, 200));
+var pointProvider = new PointValueProvider((Swift.CGPoint)new CoreGraphics.CGPoint(50, 75));
 ```
 
 ## Documentation

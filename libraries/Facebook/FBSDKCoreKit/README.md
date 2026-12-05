@@ -7,9 +7,9 @@ surface: `AccessToken`, `Settings`, `Profile`, `AppEvents`, `GraphRequest`,
 
 > 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — SDK initialization (Info.plist + app delegate), App Events, Facebook Login, Graph API requests, and sharing — plus the ObjC-vs-Swift naming rule that decides what each type is called in C#.
 
-Built from the official prebuilt `FBSDKCoreKit.xcframework` (dynamic) at upstream v18.1.0.
+Built from the official prebuilt `FBSDKCoreKit.xcframework` (dynamic) at upstream v18.1.1.
 
-Targets .NET 10 on iOS.
+Targets .NET 10 and .NET 11 on iOS.
 
 ## Documentation
 

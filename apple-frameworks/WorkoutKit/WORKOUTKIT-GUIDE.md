@@ -96,8 +96,10 @@ await WorkoutScheduler.Shared.ScheduleAsync(plan, when);
 | `WorkoutGoal.Open` | `WorkoutGoal Open` (static property) | open/unbounded goal |
 
 ```csharp
-public enum CaseTag : uint { Distance = 0, Time = 1, Energy = 2, PoolSwimDistanceWithTime = 3, Open = 4 }
+public enum CaseTag : uint { Distance, Time, Energy, PoolSwimDistanceWithTime, Open }
 ```
+
+Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
 ```csharp
 // lengthUnit is a Foundation.NSUnitLength (from the Foundation binding).
@@ -128,7 +130,7 @@ A single segment of work toward a goal, with an optional alert and display name.
 public WorkoutStep();
 public WorkoutStep(WorkoutGoal goal);
 public WorkoutStep(WorkoutGoal goal, IWorkoutAlert? alert = null);
-public WorkoutStep(WorkoutGoal goal, IWorkoutAlert? alert = null, string? displayName = null);
+public WorkoutStep(WorkoutGoal goal, IWorkoutAlert? alert, string? displayName = null);
 ```
 
 Members: `Goal` (`WorkoutGoal`), `Alert` (`IWorkoutAlert?`), `DisplayName` (`string?`).
@@ -142,7 +144,7 @@ public IntervalStep(IntervalStep.PurposeKind purpose);
 public IntervalStep(IntervalStep.PurposeKind purpose, WorkoutStep step);
 public IntervalStep(IntervalStep.PurposeKind purpose, WorkoutGoal goal, IWorkoutAlert? alert = null);
 
-public enum PurposeKind : int { Work = 0, Recovery = 1 }
+public enum PurposeKind : int { Work, Recovery }
 ```
 
 Members: `Purpose` (`PurposeKind`), `Step` (`WorkoutStep`).
@@ -176,13 +178,15 @@ Alerts conform to the `IWorkoutAlert` interface and can be attached to steps. Th
 | `SpeedThresholdAlert` | `SpeedThresholdAlert(Measurement<NSUnitSpeed> target, WorkoutAlertMetric metric)` | `Target`, `Metric`, `TargetQuantity` |
 
 ```csharp
-public enum WorkoutAlertMetric : int { Current = 0, Average = 1 }
+public enum WorkoutAlertMetric : int { Current, Average }
 ```
 
 ```csharp
 var alert = new HeartRateZoneAlert(zone: 3);
 var step = new WorkoutStep(WorkoutGoal.Open, alert);
 ```
+
+The `WorkoutStep` and `IntervalStep` constructors that take an `IWorkoutAlert` carry an `SB0008` warning, because Swift never calls an `IWorkoutAlert` you implement yourself in C#. The alert types above are Swift values, so passing one of them works.
 
 All four **range** alert types are fully constructible from C#. The pattern is: build a `Swift.Foundation.Measurement<T>(double value, T unit)`, wrap a lower/upper pair in `Swift.SwiftClosedRange<Measurement<T>>(lower, upper)`, then pass that to the alert constructor. Unit singleton instances (e.g. `Foundation.NSUnitFrequency.Hertz`, `Foundation.NSUnitPower.Watts`, `Foundation.NSUnitSpeed.MetersPerSecond`) come from the Foundation binding:
 
@@ -255,7 +259,7 @@ Members: `Activities` (`IReadOnlyList<SwimBikeRunWorkout.Activity>`), `DisplayNa
 `SwimBikeRunWorkout.Activity` is a projected enum — build with factories, read with `Tag`/`TryGet*`:
 
 ```csharp
-public enum CaseTag : uint { Swimming = 0, Cycling = 1, Running = 2 }
+public enum CaseTag : uint { Swimming, Cycling, Running }
 
 Activity.Swimming(HKWorkoutSwimmingLocationType …);
 Activity.Cycling(HKWorkoutSessionLocationType …);
@@ -277,7 +281,7 @@ Members: `Workout` (`WorkoutPlan.WorkoutKind`), `Id` (`System.Guid`), `DataRepre
 `WorkoutPlan.WorkoutKind` factories and cases:
 
 ```csharp
-public enum CaseTag : uint { Goal = 0, Custom = 1, Pacer = 2, SwimBikeRun = 3 }
+public enum CaseTag : uint { Goal, Custom, Pacer, SwimBikeRun }
 
 WorkoutKind.Goal(SingleGoalWorkout …);
 WorkoutKind.Custom(CustomWorkout …);
@@ -330,7 +334,7 @@ if (WorkoutScheduler.IsSupported)
 ```csharp
 public enum AuthorizationStateKind : long
 {
-    NotDetermined = 0, Restricted = 1, Denied = 2, Authorized = 3
+    NotDetermined, Restricted, Denied, Authorized
 }
 ```
 
@@ -342,7 +346,7 @@ public ScheduledWorkoutPlan(WorkoutPlan plan, Swift.Foundation.DateComponents da
 
 Members: `Plan` (`WorkoutPlan`), `Date` (`Swift.Foundation.DateComponents`), `Complete` (`bool`).
 
-`StateError` is the scheduling failure enum: `WatchNotPaired = 0`, `WorkoutApplicationNotInstalled = 1`. The async scheduling calls are `throws` in Swift, so failures surface as `Swift.Runtime.SwiftException`.
+`StateError` is the scheduling failure enum: `WatchNotPaired`, `WorkoutApplicationNotInstalled`. The async scheduling calls are `throws` in Swift, so failures surface as `Swift.Runtime.SwiftException`.
 
 > **HealthKit-backed writes are out of scope.** The scheduler schedules plans, but mutating HealthKit data models through this binding is not supported in this SDK version. Scheduling only delivers when a paired Apple Watch with your companion app is present.
 

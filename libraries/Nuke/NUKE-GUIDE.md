@@ -4,7 +4,7 @@
 
 Nuke's core model translates almost one-for-one: you build an `ImageRequest`, hand it to an `ImagePipeline`, and get a `UIImage` (or `NSImage` on macOS) back. Swift's `async/await` surfaces as `Task<T>` with `CancellationToken` support, so the loading path feels idiomatic in C#. The corners that don't translate cleanly — nested-type renames, the built-in processors, `OptionSet` flags — are covered explicitly below.
 
-This guide is written against the bindings generated for **Nuke 13.0.6** with **SwiftBindings.Sdk 0.19.0**.
+This guide is written against `SwiftBindings.Nuke` 13.2.0.3, which binds **Nuke 13.2.0** and is built with **SwiftBindings.Sdk 11.1.0**.
 
 ## Contents
 
@@ -25,8 +25,8 @@ This guide is written against the bindings generated for **Nuke 13.0.6** with **
 ## Requirements & install
 
 - .NET 10.0+
-- **Multi-TFM package** — `net10.0-ios`, `net10.0-macos`, `net10.0-tvos`
-- Deployment minimums: iOS 15.0, macOS 12.0, tvOS 15.0 (set your app's own floor with `<SupportedOSPlatformVersion>`)
+- **Multi-TFM package:** `net10.0-ios`, `net10.0-macos`, `net10.0-tvos`, and the matching `net11.0` TFMs
+- Deployment minimums: iOS 15.0, macOS 12.0 (macOS 14.0 on .NET 11), tvOS 15.0 (set your app's own floor with `<SupportedOSPlatformVersion>`)
 - macOS host for development
 
 ```
@@ -36,23 +36,17 @@ dotnet add package SwiftBindings.Nuke
 ```csharp
 using Nuke;
 using Swift;            // runtime types (SwiftResult, CGSize, …)
-using Swift.Runtime;    // ISwiftObject, SwiftObjectHelper<T>
+using Swift.Runtime;    // ISwiftObject, SwiftException<T>, SwiftObjectHelper<T>
 ```
 
-> **Child namespaces aren't imported by `using Nuke;`.** Nuke's caseless-enum containers — `ImageProcessors`, `ImageDecoders`, `ImageProcessingOptions` — project as **child namespaces** of `Nuke`, not as static types. `using Nuke;` brings in the top-level types (`ImagePipeline`, `ImageRequest`, `ImageCache`, …) but not those. Reference them fully-qualified or alias them:
->
-> ```csharp
-> using ImageProcessors = Nuke.ImageProcessors;
-> using ImageDecoders = Nuke.ImageDecoders;
-> using ImageProcessingOptions = Nuke.ImageProcessingOptions;
-> ```
+Nuke's caseless-enum namespaces (`ImageProcessors`, `ImageDecoders`, `ImageEncoders`, and `ImageProcessingOptions`) are exposed as static classes in the `Nuke` namespace. After `using Nuke;`, access their nested types as `ImageProcessors.Resize`, `ImageDecoders.Default`, and so on.
 
 **Platform image type.** The binding is generated per-TFM against the platform's native image type, so the same call has a different return type depending on your target:
 
 | TFM | Image type |
 |---|---|
-| `net10.0-ios`, `net10.0-tvos` | `UIKit.UIImage` |
-| `net10.0-macos` | `AppKit.NSImage` |
+| `net10.0-ios`, `net10.0-tvos`, `net11.0-ios`, `net11.0-tvos` | `UIKit.UIImage` |
+| `net10.0-macos`, `net11.0-macos` | `AppKit.NSImage` |
 
 In multi-targeted code, guard with `#if IOS || TVOS` / `#if MACOS`, or type the result with `var`.
 
@@ -115,11 +109,17 @@ try
 {
     var image = await pipeline.ImageAsync(new Foundation.NSUrl(url), cts.Token);
 }
+catch (SwiftException<ImagePipeline.Error> ex) when (ex.Error?.Tag == ImagePipeline.Error.CaseTag.Cancelled)
+{
+    // Nuke canceled the load
+}
 catch (OperationCanceledException)
 {
-    // cancelled; the underlying Swift task is cancelled too
+    // the token was already canceled before the call
 }
 ```
+
+Canceling the token asks Nuke to cancel the load, and the task then reports what Nuke did. Nuke reports a canceled load with its own `ImagePipeline.Error.Cancelled`, so the task faults with `SwiftException<ImagePipeline.Error>`. A token that is already canceled when you make the call gives a canceled task (`OperationCanceledException`), and the load never starts.
 
 Concurrent loads are just `Task.WhenAll` — the pipeline coalesces duplicate requests internally:
 
@@ -152,7 +152,7 @@ config.DataCache = new DataCache("com.myapp.images");
 ImagePipeline.Shared = new ImagePipeline(config);
 ```
 
-> **Nuke 13 removed the parameterless `ImagePipeline()`.** A configuration is always required: `new ImagePipeline(new ImagePipeline.ConfigurationInfo())` is the "defaults" form. The constructor also takes an optional `ImagePipeline.IDelegate`.
+`new ImagePipeline()` creates a pipeline with the default configuration. The constructor also takes an optional `ImagePipeline.IDelegate`.
 
 Two ready-made configurations are exposed as static properties, plus a factory that names the on-disk cache:
 
@@ -387,15 +387,13 @@ var task = ImagePipeline.Shared.LoadImage(request, result =>
 });
 ```
 
-An `ImageResponse` carries `Image`, `Container`, `Request`, `UrlResponse`, `IsPreview`, and `CacheType` (`ImageResponse.CacheTypeKind?` — `Memory`, `Disk`, or `null` for a network load). `ImageContainer` adds `Data`, `Type` (`AssetType?` — `Png`, `Jpeg`, `Gif`, `Heic`, `Webp`, `Mp4`, `M4v`, `Mov`, `Ico`), and `UserInfo`.
+An `ImageResponse` exposes `Image`, `Container`, `Request`, `UrlResponse`, `IsPreview`, and `CacheType` (`ImageResponse.CacheTypeKind?`: `Memory`, `Disk`, or `null` for a network load). `ImageContainer` adds `Data`, `Type` (`AssetType?`: `Png`, `Jpeg`, `Gif`, `Heic`, `Webp`, `Mp4`, `M4v`, `Mov`, `Ico`, `Bmp`, `Tiff`, `Jpeg2000`, `Jxl`), and `UserInfo`.
 
 ## Processors
 
-The built-in processors under the `ImageProcessors` namespace construct and run:
+You can create and run the built-in processors from the `ImageProcessors` static class directly:
 
 ```csharp
-using ImageProcessors = Nuke.ImageProcessors;
-
 using var resize  = new ImageProcessors.Resize(width: 200.0);
 using var resize2 = new ImageProcessors.Resize(
     new Swift.CGSize(200, 200),
@@ -436,7 +434,7 @@ var output = sepia.Process(sourceImage);
 var applied = ImageProcessors.CoreImageFilter.Apply(myCIFilter, sourceImage);
 ```
 
-Decoders are similar — `new ImageDecoders.Default()` and `new ImageDecoders.Empty()` both construct and expose `Decode(byte[])` / `DecodePartiallyDownloadedData(byte[])`. Note that *registering* one is not reachable from C#: `ImageDecoderRegistry.Register` only exists in its closure-matching form, which is an `[Obsolete("SB0005")]` stub (see [Known limitations](#known-limitations)). `ImageDecoderRegistry.Shared.Clear()` works.
+Decoders are similar — `new ImageDecoders.Default()` and `new ImageDecoders.Empty()` both construct and expose `Decode(byte[])` / `DecodePartiallyDownloadedData(byte[])`. Note that *registering* one is not reachable from C#: `ImageDecoderRegistry.Shared.Register` only exists in its closure-matching form, which is an `[Obsolete("SB0005")]` stub (see [Known limitations](#known-limitations)). `ImageDecoderRegistry.Shared.Clear()` works.
 
 ## Errors
 
@@ -458,22 +456,20 @@ Console.WriteLine(error.Description);
 
 The other cases are `DecoderNotRegistered(context)`, `DecodingFailed(decoder, context, error)`, and `ProcessingFailed(processor, context, error)`.
 
-On the `async` path (`ImageAsync` / `DataAsync`) a failure throws; `OperationCanceledException` is what you get from a cancelled `CancellationToken`. `DataLoader.Error.StatusCodeUnacceptable(code)` covers HTTP status rejections, and `DataLoader.Validate(response)` is exposed as a static if you want to run the default validation yourself.
+On the `async` path (`ImageAsync` / `DataAsync`) a failure throws `SwiftException<ImagePipeline.Error>`. That includes a load canceled through its `CancellationToken`, which faults with `Error.Cancelled` (see [Quick start](#quick-start-load-an-image)). `DataLoader.Error.StatusCodeUnacceptable(code)` covers HTTP status rejections, and `DataLoader.Validate(response)` is exposed as a static if you want to run the default validation yourself.
 
 ## Known limitations
 
 The binding surface is close to complete. What isn't reachable:
 
 - **`IImageProcessing.HashableIdentifier` and `Process(container, context)` throw through the interface** — they are Swift protocol-extension defaults with no witness to dispatch through (see [Processors](#processors)). Use the concrete type.
-- **`ImagePipeline(delegate:configure:)`** is emitted as an `[Obsolete("SB0009")]` stub (an optional wider than one machine word with no wrapper) and throws `NotSupportedException`. Build a `ConfigurationInfo` and use `new ImagePipeline(config, delegate)` instead.
-- **A C#-authored `ImagePipeline.IDelegate` is never called back.** `new ImagePipeline(config, delegate)` itself works, but the parameter carries an `[Obsolete("SB0008")]` warning: the existential's reverse-dispatch proxy could not be generated, so only a delegate value that originated in Swift round-trips. Configure behaviour through `ConfigurationInfo` instead.
-- **A C#-authored `IDataLoading` is never called back either.** The whole interface carries `[Obsolete("SB0010")]` — no requirement of Swift's `DataLoading` is reverse-dispatchable, so a custom loader written in C# compiles, installs, and never fires. *Consuming* Nuke's own `DataLoader` through the interface is unaffected. Use `DataLoader` and its `URLSessionConfiguration` knobs.
-- **`DataLoader` cannot be constructed from C#, and decoders cannot be registered.** Both types expose exactly one initializer/registration entry point and both take a closure the bridge can't marshal, so both are `[Obsolete("SB0005")]` stubs that throw `NotSupportedException`: `new DataLoader(configuration, validate)` (the `validate` closure returns an `Error?`) and `ImageDecoderRegistry.Register(match)`. Use the `DataLoader` the pipeline already installs — read it from `ConfigurationInfo.DataLoader`, and reach the session knobs through the `DataLoader.DefaultConfiguration` / `DataLoader.SharedUrlCache` statics. `ImageDecoderRegistry.Clear()` works; `Decoder(context)` is `[Obsolete("SB0001")]`.
+- **A custom `IDataLoading` implementation in C# is never called back.** The entire interface is marked `[Obsolete("SB0010")]` because Swift cannot invoke C# implementations of `DataLoading` methods. A custom loader written in C# compiles and can be assigned, but it is never called. Consuming Nuke's built-in `DataLoader` through the interface still works. Use `DataLoader` and its `URLSessionConfiguration` settings instead.
+- **`DataLoader` cannot be constructed from C#, and decoders cannot be registered.** `new DataLoader(configuration, validate)` and `ImageDecoderRegistry.Shared.Register(match)` each take a closure that can't be passed from C# (the `validate` closure returns an `Error?`), so both are marked `[Obsolete("SB0005")]` and throw `NotSupportedException`. Use the `DataLoader` the pipeline already installs, which you can read from `ConfigurationInfo.DataLoader`, and configure its shared URL cache through `DataLoader.SharedUrlCache`. You can still remove the registered decoders with `ImageDecoderRegistry.Shared.Clear()`.
 - **`ImagePipeline.LoadImage(request, progress, completion)`** — the 3-argument progress-reporting overload — is `[Obsolete("SB0001")]` (no `@_cdecl` wrapper). It is soft-deprecated upstream in Nuke 12.9 anyway; use `task.Events` for progress.
-- **Protocol-typed values are restricted.** When you hold a `IDataCaching` / `IImageCaching` / `IImageDecoding` / `IImageEncoding` / `IImageProcessing` / `IDataLoading` *interface reference* rather than a concrete type, members whose signature carries `Foundation.Data`, an optional return, a subscript, or a closure are `[Obsolete("SB0003")]` and throw. Concrete types (`DataCache`, `ImageCache`, `ImageDecoders.Default`) have no such restriction — call those directly. This mainly bites if you assign your own cache to `config.DataCache` and then try to read it back through the interface.
+- **Protocol-typed references are restricted.** When you hold an interface reference (`IDataCaching`, `IImageCaching`, `IImageDecoding`, `IImageEncoding`, `IImageProcessing`, or `ImagePipeline.IDelegate`) rather than a concrete type, members that use `Foundation.Data`, an optional return value, a subscript, or a closure are marked `[Obsolete("SB0003")]` and throw. Concrete types (`DataCache`, `ImageCache`, and `ImageDecoders.Default`) do not have this restriction, so call them directly. You are most likely to hit this if you assign your own cache to `config.DataCache` and later access it through the interface.
 - **Deprecated-upstream members** are carried through as `[Obsolete]`: `ConfigurationInfo.MaximumDecodedImageSize` (use `ImageRequest.ThumbnailOptions`), `ImageRequest.ImageId` (use `ImageID`), and the `UserInfoKey.ImageIdKey` / `ScaleKey` / `ThumbnailKey` constants.
 - **`ImageCache.Shared` is read-only**, unlike `ImagePipeline.Shared`. To install a custom memory cache, set `ConfigurationInfo.ImageCache` and build a pipeline.
-- **macOS is metadata-verified, not exercised.** The macOS test app validates that the `macos-arm64_x86_64` slice loads and Swift metadata resolves for the core types; the full loading workflows are exercised on iOS Simulator (Mono JIT) and physical device (NativeAOT). tvOS is build-only.
+- **Limited test coverage on macOS.** The macOS test app checks that the `macos-arm64_x86_64` binary loads and Swift metadata resolves for the core types, without running full image-loading workflows. Full loading workflows are tested on the iOS and tvOS simulators and on a physical iOS device.
 
 ## Memory & threading
 

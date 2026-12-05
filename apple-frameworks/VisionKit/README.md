@@ -61,17 +61,12 @@ var subjects = await interaction.GetSubjectsAsync();
 
 On macOS the equivalent type is `ImageAnalysisOverlayView`, an `NSView` subclass you add to a view hierarchy normally.
 
-`ImageAnalysisInteraction` is `@MainActor`-isolated — construct it and touch its members on the UI thread. One caveat on the UIKit side: Swift's `UIInteraction` conformance is not represented in the generated C#, so the interaction does not implement `IUIInteraction` and cannot be passed to `UIView.AddInteraction` directly; see the usage guide for the Objective-C messaging workaround.
+`ImageAnalysisInteraction` is `@MainActor`-isolated, so construct it and touch its members on the UI thread. It implements `IUIInteraction`, so you attach it to a view with `imageView.AddInteraction(interaction)`.
 
 ### Configure the data scanner (iOS)
 
-The `DataScannerViewController` initializer takes a Swift `Set<RecognizedDataType>`, and building
-that set from a populated `HashSet` marshals each element through Swift's `Set.insert`. The
-bindings runtime (0.19.3+) routes that call through a plain-C shim rather than a direct
-`CallConvSwift` P/Invoke, because Mono's JIT mis-handles the insert's `(Bool, @out)` tuple return
-for struct elements. This package's test suite constructs the controller with a populated set on
-the iOS Simulator, and the runtime's own test suite exercises the same insert path on a physical
-device under NativeAOT.
+The `DataScannerViewController` initializer takes a Swift `Set<RecognizedDataType>`, and any
+`HashSet<RecognizedDataType>` works as the argument.
 
 ```csharp
 using Vision;
@@ -95,7 +90,7 @@ if (DataScannerViewController.IsSupported && DataScannerViewController.IsAvailab
 }
 ```
 
-`RecognizedDataType.GetBarcode()` / `GetText()` are the unparameterized cases. Results arrive either through `IDataScannerViewControllerDelegate` (implement it and assign `scanner.Delegate`, keeping your own strong reference — the bridge holds it weakly) or by enumerating `scanner.RecognizedItems`, an `IAsyncEnumerable<IReadOnlyList<RecognizedItem>>`. `RecognizedItem` maps a Swift payload enum, so you read it through its discriminator:
+`RecognizedDataType.Barcode()` and `Text()` with no arguments match any symbology or language. Results arrive either through `IDataScannerViewControllerDelegate` (implement it and assign `scanner.Delegate`, keeping your own strong reference because the bridge holds it weakly) or by enumerating `scanner.RecognizedItems`, an `IAsyncEnumerable<IReadOnlyList<RecognizedItem>>`. `RecognizedItem` maps a Swift payload enum, so you read it through its discriminator:
 
 ```csharp
 if (item.Tag == RecognizedItem.CaseTag.Text && item.TryGetText(out var text))
@@ -110,11 +105,11 @@ Present and retain the controller (it is a `UIViewController`) before calling `S
 
 The Swift interface differs per platform, so the generated surface does too:
 
-| TFM | What binds |
+| Platform | What binds |
 |---|---|
-| `net10.0-ios26.2` | Full surface — `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisInteraction`, `DataScannerViewController` + `RecognizedItem` |
-| `net10.0-maccatalyst26.2` | `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisInteraction` (no `DataScannerViewController` — Apple does not vend it on Mac Catalyst) |
-| `net10.0-macos26.2` | `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisOverlayView` (AppKit equivalent of the interaction) |
+| iOS | Full surface: `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisInteraction`, `DataScannerViewController`, and `RecognizedItem` |
+| Mac Catalyst | `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisInteraction` (Apple does not include `DataScannerViewController` on Mac Catalyst) |
+| macOS | `ImageAnalyzer`, `ImageAnalysis`, `ImageAnalysisOverlayView` (AppKit equivalent of the interaction) |
 
 `VNDocumentCameraViewController` is an Objective-C class, not part of the Swift module this package binds; use the existing .NET `VisionKit` platform bindings for it.
 

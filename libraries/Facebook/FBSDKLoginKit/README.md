@@ -4,13 +4,13 @@
 [Facebook iOS SDK](https://github.com/facebook/facebook-ios-sdk). Provides Facebook Login:
 `LoginManager`, `LoginConfiguration`, `FBLoginButton`, permissions, and device login.
 
-> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — `LoginConfiguration` + `LoginManager.LogIn`, reading the `LoginResult` enum, `FBLoginButton`, and the permissions overload you must *not* call.
+> 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — `LoginConfiguration` + `LoginManager.LogIn`, reading the `LoginResult` enum, and `FBLoginButton`.
 
 Depends on `SwiftBindings.Facebook.Core`.
 
-Built from the official prebuilt `FBSDKLoginKit.xcframework` (dynamic) at upstream v18.1.0.
+Built from the official prebuilt `FBSDKLoginKit.xcframework` (dynamic) at upstream v18.1.1.
 
-Targets .NET 10 on iOS.
+Targets .NET 10 and .NET 11 on iOS.
 
 ## Documentation
 

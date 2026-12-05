@@ -66,7 +66,7 @@ A `.storekit` file is provisioned into the simulator's StoreKit daemon by **Xcod
 On the recorded iPhone 17 Pro Max simulator (iOS 26.3, 2026-09-06), launched through `simctl` with no Sandbox account or `.storekit` configuration, `Product.ProductsAsync` returned an empty list. `AppTransaction.GetSharedAsync`, `Transaction.CurrentEntitlements`, and `Transaction.All` produced no result during the native control's **150-second observation window**. The pure-Swift control reproduced the managed suite's timeouts on that host (see [native control](tests/native-control/README.md)). This establishes an environment-specific native reproduction, not a guarantee that these APIs never complete in all unconfigured environments or proof that configured purchases work.
 
 - Pass a `CancellationToken` to `AppTransaction.GetSharedAsync(token)` and use `WithCancellation(token)` on sequences. A wait-only timeout such as `task.WaitAsync(timeout)` bounds your wait but does not cancel the underlying operation. On timeout, request cancellation, bound the subsequent managed unwind, and dispose any successful result that races the deadline.
-- Cancellation requests can complete the managed task before the native operation finishes. An `OperationCanceledException` and completed managed enumeration establish managed unwind, **not native task completion or native resource cleanup**. If managed unwind also exceeds its bound, stop that test run instead of leaving it pending beside later tests.
+- Canceling the token asks the Swift task to cancel, and the managed task then reports what Swift actually did. `Transaction.Updates` ends when canceled, so an `await foreach` over it finishes normally. If the token is already canceled when the loop requests the next element, the call never reaches Swift and throws `OperationCanceledException`. Neither outcome guarantees that StoreKit has released its native resources. If the managed loop does not finish within your timeout, abort that test run rather than leaving it pending alongside later tests.
 - Do not interpret a timeout as an empty entitlement set. Verify the test launch configuration and Sandbox sign-in externally. `AppStore.Environment` is a type, not a query for the active backend; the instance environment properties are available only after obtaining a transaction or app receipt.
 
 ### Tips
@@ -84,9 +84,9 @@ The generator applies a few consistent transforms over the Swift names. Knowing 
 | `Product.products(for:)` | `Product.ProductsAsync(IEnumerable<string>)` | first label dropped; `async` suffix added |
 | `enum PurchaseResult { case success(...) }` | `PurchaseResult` class with `.Tag` + `TryGetSuccess(out …)` | Swift enums-with-payload project to a class with a `CaseTag` and `TryGet*` accessors |
 | `transaction.finish()` | `transaction.FinishAsync()` | — |
-| trailing default args (`options: []`) | a zero-argument overload is emitted under a **`Get`-prefixed** name — `GetPurchaseAsync()` | the all-defaults call projects as a separate zero-argument method carrying a `Get` prefix, so `product.PurchaseAsync()` with no options does **not** compile — use `product.GetPurchaseAsync()` |
+| trailing default args (`options: []`) | a zero-argument overload with the same name, `PurchaseAsync()` | the all-defaults call projects as a separate overload. The older name `GetPurchaseAsync()` still compiles but is marked `[Obsolete]` |
 
-Every async method also accepts a trailing `CancellationToken` (defaulted), so you can cancel an in-flight call.
+Every async method also accepts a trailing `CancellationToken` (defaulted). Canceling it asks the Swift task to cancel, and the returned task reports what Swift actually did: it is canceled if Swift throws `CancellationError`, and otherwise it completes or faults with Swift's own result or error. To stop waiting right away, use `task.WaitAsync(token)`.
 
 ## Quick start: a complete purchase
 
@@ -97,8 +97,8 @@ using StoreKit2;
 var products = await Product.ProductsAsync(new[] { "com.yourapp.premium" });
 var product = products[0];
 
-// 2. Buy it. GetPurchaseAsync() == Swift's product.purchase() with no options.
-var result = await product.GetPurchaseAsync();
+// 2. Buy it. PurchaseAsync() == Swift's product.purchase() with no options.
+var result = await product.PurchaseAsync();
 
 // 3. Inspect the outcome
 switch (result.Tag)
@@ -172,11 +172,11 @@ if (product.Type == Product.ProductType.AutoRenewable)
 
 ## 3. Initiate a purchase
 
-`product.purchase(options:)` → **`product.PurchaseAsync(...)`**, returning `Task<Product.PurchaseResult>`. Three entry points exist — note that the no-options form is named **`GetPurchaseAsync`**, not `PurchaseAsync`:
+`product.purchase(options:)` → **`product.PurchaseAsync(...)`**, returning `Task<Product.PurchaseResult>`. Three overloads are available:
 
 ```csharp
-// No options (Swift's default `options: []`) — Get-prefixed, see "Naming conventions"
-Task<Product.PurchaseResult> GetPurchaseAsync(CancellationToken ct = default);
+// No options (Swift's default `options: []`)
+Task<Product.PurchaseResult> PurchaseAsync(CancellationToken ct = default);
 
 // With purchase options
 Task<Product.PurchaseResult> PurchaseAsync(IReadOnlySet<Product.PurchaseOption> options, CancellationToken ct = default);
@@ -188,7 +188,7 @@ Task<Product.PurchaseResult> PurchaseAsync(UIKit.UIViewController vc, IReadOnlyS
 
 ```csharp
 // Simplest case
-var result = await product.GetPurchaseAsync();
+var result = await product.PurchaseAsync();
 
 // With options — see "Purchase options" below
 var options = new HashSet<Product.PurchaseOption>
@@ -205,9 +205,7 @@ var result2 = await product.PurchaseAsync(options);
 
 `Product.PurchaseResult` is a projected Swift enum. Discriminate with `.Tag`; only `Success` carries a payload, exposed via `TryGetSuccess`.
 
-```csharp
-public enum CaseTag : uint { Success, UserCancelled, Pending }
-```
+Its `CaseTag` cases are `Success`, `UserCancelled`, and `Pending`. Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
 ```csharp
 switch (result.Tag)
@@ -456,7 +454,7 @@ using Swift.Runtime;
 
 try
 {
-    var result = await product.GetPurchaseAsync();
+    var result = await product.PurchaseAsync();
     // …
 }
 catch (SwiftException<StoreKitError> ex)
@@ -496,7 +494,7 @@ Consumer-facing types (namespace `StoreKit2`):
 
 | Type | Role |
 |---|---|
-| `Product` | a purchasable product; `ProductsAsync`, `GetPurchaseAsync` / `PurchaseAsync`, metadata |
+| `Product` | a purchasable product (`ProductsAsync`, `PurchaseAsync`, metadata) |
 | `Product.ProductType` | `Consumable` / `NonConsumable` / `NonRenewable` / `AutoRenewable` |
 | `Product.PurchaseOption` | options passed to `PurchaseAsync` |
 | `Product.PurchaseResult` | `Success` / `UserCancelled` / `Pending` |

@@ -52,7 +52,7 @@ using RealityFoundation;   // Entity, Scene, Transform, … (sibling package)
 | Swift | C# | Rule |
 |---|---|---|
 | `arView.scene` | `arView.Scene` | properties are PascalCase |
-| `enum CameraMode` (plain) | `ARView.CameraModeKind` enum | nested enums gain a `Kind` suffix; cases keep their order |
+| `enum CameraMode` (plain) | `ARView.CameraModeKind` enum | nested enums gain a `Kind` suffix and keep Swift's case names |
 | `ARView.DebugOptions` (OptionSet) | `ARView.DebugOptionsInfo` | nested option-set/struct types gain an `Info` suffix |
 | `ARView.Environment` | `ARView.EnvironmentInfo` | (same `Info` suffix rule) |
 | `view.hitTest(_:)` | `view.HitTest(point)` | first label dropped |
@@ -69,6 +69,7 @@ A non-AR `ARView` can be created and inspected even on the simulator (no camera
 session is started). This is the path that's verified working:
 
 ```csharp
+using System.Numerics;
 using RealityKit;
 using RealityFoundation;
 using CGRect = Swift.CGRect;   // disambiguate from UIKit's CoreGraphics.CGRect
@@ -102,7 +103,7 @@ new ARView(CGRect frame);
 new ARView(CGRect frame, ARView.CameraModeKind cameraMode, bool automaticallyConfigureSession);
 ```
 
-`ARView.CameraModeKind` is a plain enum: `Ar` (0), `NonAR` (1).
+`ARView.CameraModeKind` is a plain enum with the cases `Ar` and `NonAR`. Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
 Key properties:
 
@@ -145,10 +146,13 @@ IReadOnlyList<RealityFoundation.CollisionCastHit> hits = arView.HitTest(new CGPo
 
 ## Entity gestures
 
-Entity gesture recognizers are fully usable from C# as of SDK 0.12.0. Call
+Entity gesture recognizers are usable from C#. Call
 `ARView.InstallGestures` with an `ARView.EntityGestures` mask and any
-`RealityFoundation.IHasCollision` entity (e.g. `ModelEntity`); it returns
-an `IReadOnlyList<IEntityGestureRecognizer>` of the installed recognizers:
+`RealityFoundation.IHasCollision` entity, such as a `ModelEntity`. It
+returns an `IReadOnlyList<IEntityGestureRecognizer>` of the installed
+recognizers.
+Swift marks `installGestures(_:for:)` as deprecated, so the C# call compiles
+with an obsolete warning (`CS0618`).
 
 ```csharp
 using var model = new ModelEntity();
@@ -162,6 +166,11 @@ foreach (IEntityGestureRecognizer r in recognizers)
     var entity = r.Entity;
 }
 ```
+
+Reading `Entity` through `IEntityGestureRecognizer` works in the package's tests,
+but in this release the interface member is marked obsolete with `SB0003`, so the
+compiler warns on that read. The concrete recognizer types below don't carry
+that warning.
 
 The concrete recognizer types (`EntityTranslationGestureRecognizer`,
 `EntityScaleGestureRecognizer`, `EntityRotationGestureRecognizer`) can also be
@@ -199,20 +208,15 @@ Other RealityKit-specific types in this package: `MultipeerConnectivityService`
 ## Known limitations
 
 The RealityKit *view* surface (`ARView` construction, scene/environment/option
-reads, hit-testing entrypoints) is verified working. The gaps you'll hit come from
-the **RealityFoundation** types reached through `ARView` — they apply here too:
+reads, hit-testing entry points) works. The gap you'll hit comes from
+the **RealityFoundation** types reached through `ARView`, and it applies here too:
 
-1. **`Entity.ObservableValue.Transform` setter traps without a live Scene.** Reads
-   are fine; writes on a detached entity raise `EXC_BREAKPOINT`. (RealityFoundation
-   gap 1.)
-
-2. **Typed mesh buffers fail on NativeAOT.** `MeshBuffer<T>` / `MeshBuffers.Semantic<T>`
-   work on the Mono interpreter (simulator) but not NativeAOT device builds.
-   (RealityFoundation gap 2.)
+**Writing `Entity.ObservableValue.Transform` traps without a live Scene.** Reads
+are fine. Writes on a detached entity raise `EXC_BREAKPOINT`.
 
 See the
 [RealityFoundation Known limitations](https://github.com/justinwojo/swift-dotnet-packages/wiki/RealityFoundation#known-limitations)
-for the full explanation of each.
+for the full explanation.
 
 ## Memory & threading
 

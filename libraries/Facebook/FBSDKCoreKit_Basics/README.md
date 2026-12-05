@@ -7,9 +7,9 @@ dependency of the other Facebook kits; you usually depend on
 
 > 📖 **[Full usage guide →](https://github.com/justinwojo/swift-dotnet-packages/wiki/Facebook)** — the five-package map, SDK setup, and the flows built on top of this module; its own surface (Base64, JSON/type coercion, crash handler) is covered under "FBSDKCoreKit_Basics utilities".
 
-Built from the official prebuilt `FBSDKCoreKit_Basics.xcframework` (dynamic) at upstream v18.1.0.
+Built from the official prebuilt `FBSDKCoreKit_Basics.xcframework` (dynamic) at upstream v18.1.1.
 
-Targets .NET 10 on iOS.
+Targets .NET 10 and .NET 11 on iOS.
 
 ## Documentation
 

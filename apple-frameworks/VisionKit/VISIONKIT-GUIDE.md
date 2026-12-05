@@ -62,7 +62,7 @@ The generator applies a few consistent transforms over the Swift names:
 | `struct RecognizedItem.Bounds` | `RecognizedItem.BoundsInfo` | same rule — the `bounds` property keeps `Bounds` |
 | `struct AnalysisTypes : OptionSet` | `class AnalysisTypes` with `RawValue`, static options, `\|` `&` `^` `~`, `Contains` | option sets project to a class, not a `[Flags]` enum |
 | `enum RecognizedItem { case text(Text) … }` | `class RecognizedItem` with `Tag`, `TryGetText`, `TryGetBarcode`, `TextValue(…)` | a payload-carrying Swift enum becomes a class with a `CaseTag` discriminator |
-| `static func text(languages:textContentType:)` | `RecognizedDataType.Text(IEnumerable<string>, TextContentType?)` **and** `GetText()` | a static factory with all-defaulted arguments also gets a no-argument `Get…()` form |
+| `static func text(languages:textContentType:)` | `RecognizedDataType.Text(IEnumerable<string>, TextContentType?)` **and** `Text()` | a static factory whose arguments all have defaults also gets a no-argument overload |
 | `case URL` | `TextContentType.Url` | enum cases are PascalCased |
 | `throws` | `Swift.Runtime.SwiftException` | Swift errors surface as managed exceptions |
 | `Foundation.UUID` | `System.Guid` | `RecognizedItem.Id` and friends |
@@ -70,7 +70,7 @@ The generator applies a few consistent transforms over the Swift names:
 | `AsyncStream<[RecognizedItem]>` | `IAsyncEnumerable<IReadOnlyList<RecognizedItem>>` | `await foreach` it |
 | `@MainActor` | `[SwiftMainActor]` + a runtime main-thread assertion | see [Memory & threading](#memory--threading) |
 
-Every `*Async` method also accepts a trailing `CancellationToken` (defaulted), so you can cancel an in-flight call.
+Every `*Async` method also accepts a trailing `CancellationToken` (defaulted). Canceling it asks Swift to cancel the call, and the `Task` then reports what Swift actually did. To stop waiting right away, use `task.WaitAsync(token)`.
 
 ## Quick start: read the text in an image
 
@@ -134,7 +134,7 @@ public Configuration(ImageAnalyzer.AnalysisTypes types)
 
 | Member | Type | |
 |---|---|---|
-| `AnalysisTypes` | `ImageAnalyzer.AnalysisTypes` (get/set) | what to analyze for |
+| `AnalysisTypes` | `ImageAnalyzer.AnalysisTypes` (get) | what to analyze for |
 | `Locales` | `IReadOnlyList<string>` (get/set) | preferred text-recognition locales; assign any `IEnumerable<string>` |
 
 ```csharp
@@ -157,10 +157,10 @@ Swift's `OptionSet` projects to a class with static options and the bitwise oper
 using var types = ImageAnalyzer.AnalysisTypes.Text | ImageAnalyzer.AnalysisTypes.MachineReadableCode;
 uint bits = types.RawValue;                                    // uint
 bool wantsText = types.Contains(ImageAnalyzer.AnalysisTypes.Text);
-using var custom = new ImageAnalyzer.AnalysisTypes(rawValue: 3); // ctor takes nuint
+using var custom = new ImageAnalyzer.AnalysisTypes(rawValue: 3u);
 ```
 
-`&`, `^`, `~`, `==`/`!=` and `Equals` are all emitted. Note the asymmetry the generator produces: `RawValue` reads back as `uint`, while the raw-value constructor takes `nuint`.
+`&`, `^`, `~`, `==`/`!=`, and `Equals` are all available. `RawValue` is a `uint`, and `RawValueNative` holds the same bits as an `nuint`. The raw-value constructor has an overload for each.
 
 ## The analysis result
 
@@ -193,7 +193,7 @@ interaction.PreferredInteractionTypes = ImageAnalysisInteraction.InteractionType
 | `AllowLongPressForDataDetectorsInTextMode` | `bool` (get/set) | |
 | `HasActiveTextSelection` | `bool` (get) | |
 | `Text` / `SelectedText` / `SelectedAttributedText` | `string` / `string` / `AttributedString` (get) | iOS 17+ |
-| `ContentsRect` | `CGRect` (get/set) | where the image lives inside the view |
+| `ContentsRect` | `CGRect` (get) | where the image lives inside the view |
 | `LiveTextButtonVisible` | `bool` (get) | |
 | `IsSupplementaryInterfaceHidden` | `bool` (get/set) | plus `SetSupplementaryInterfaceHidden(bool hidden, bool animated)` |
 | `SupplementaryInterfaceContentInsets` | `UIEdgeInsets` (get/set) | |
@@ -205,7 +205,7 @@ interaction.PreferredInteractionTypes = ImageAnalysisInteraction.InteractionType
 
 `InteractionTypes` is another option-set class: `Automatic`, `AutomaticTextOnly`, `TextSelection`, `DataDetectors`, `ImageSubject`, `VisualLookUp`.
 
-> **Attaching it to a view needs an escape hatch.** Swift's `ImageAnalysisInteraction` conforms to `UIInteraction`, but that conformance is not in the generator's type database, so the emitted class does **not** implement .NET's `IUIInteraction` — `myImageView.AddInteraction(interaction)` does not compile. The underlying instance is a real `NSObject` that does conform natively, so Objective-C messaging (e.g. `imageView.PerformSelector(new ObjCRuntime.Selector("addInteraction:"), interaction, 0)`) is the available workaround; it is **not** exercised by this package's test app. Everything reachable without a view attachment — the analysis property, subjects, hit-testing — works directly.
+The class implements .NET's `IUIInteraction`, so you attach it to a view with `myImageView.AddInteraction(interaction)`.
 
 ### `IImageAnalysisInteractionDelegate`
 
@@ -260,7 +260,7 @@ A `Subject` is a lifted foreground object. Both the interaction and the overlay 
 | `ImageAsync` | `Task<UIImage>` / `Task<NSImage>` `ImageAsync(IReadOnlySet<Subject> subjects, …)` | composite cutout of the given subjects |
 | `Subject.Bounds` | `CGRect` (get) | |
 | `Subject.GetImageAsync` | `Task<UIImage>` / `Task<NSImage>` | that one subject's cutout |
-| `SubjectUnavailable` | `enum : int { ImageUnavailable = 0 }` | thrown case (iOS 17 / macOS 14) |
+| `SubjectUnavailable` | `enum : int { ImageUnavailable }` | thrown case (iOS 17 / macOS 14) |
 
 ```csharp
 interaction.Analysis = analysis;                       // subjects only resolve with an analysis attached
@@ -289,22 +289,22 @@ using VisionKit;
 
 using var barcodes = DataScannerViewController.RecognizedDataType.Barcode(
     new[] { VNBarcodeSymbology.Ean13, VNBarcodeSymbology.Code128 });
-using var anyBarcode = DataScannerViewController.RecognizedDataType.GetBarcode();     // all symbologies
+using var anyBarcode = DataScannerViewController.RecognizedDataType.Barcode();        // all symbologies
 using var localizedText = DataScannerViewController.RecognizedDataType.Text(new[] { "en-US" });
-using var anyText = DataScannerViewController.RecognizedDataType.GetText();           // any language
+using var anyText = DataScannerViewController.RecognizedDataType.Text();              // any language
 ```
 
 | Factory | |
 |---|---|
 | `Barcode(IEnumerable<VNBarcodeSymbology> symbologies)` | restrict to the listed symbologies |
-| `GetBarcode()` | Swift's `.barcode()` with its defaulted argument — any symbology |
+| `Barcode()` | Swift's `.barcode()` with its defaulted argument, so any symbology |
 | `Text(IEnumerable<string> languages)` | restrict to the listed BCP-47 languages |
 | `Text(IEnumerable<string> languages, TextContentType? textContentType)` | also restrict to a content type |
-| `GetText()` | Swift's `.text()` with both arguments defaulted |
+| `Text()` | Swift's `.text()` with both arguments defaulted |
 
-`TextContentType` is a plain `enum : int`: `DateTimeDuration = 0`, `EmailAddress`, `FlightNumber`, `FullStreetAddress`, `ShipmentTrackingNumber`, `TelephoneNumber`, `Url`, `Currency = 7` (iOS 17+).
+`TextContentType` is a plain `enum : int`: `DateTimeDuration`, `EmailAddress`, `FlightNumber`, `FullStreetAddress`, `ShipmentTrackingNumber`, `TelephoneNumber`, `Url`, `Currency` (iOS 17+). Compare cases by name, because the numeric values of this C# enum do not match Swift's case order.
 
-`VNBarcodeSymbology` comes from .NET's own `Vision` bindings. It is an `NS_STRING_ENUM` value type, and getting it across the ABI correctly is one of the two defects SDK 0.19.3 fixed — before that release the generated code referenced a `Handle` the value type does not have.
+`VNBarcodeSymbology` comes from .NET's own `Vision` bindings.
 
 ### Constructing the controller
 
@@ -339,17 +339,15 @@ public DataScannerViewController(
     bool isHighlightingEnabled = false)
 ```
 
-`QualityLevelKind` is `enum : int { Balanced = 0, Fast = 1, Accurate = 2 }` — renamed from Swift's `QualityLevel` because the instance property already owns that name.
-
-> **Building the `Set` used to corrupt memory.** Passing a *populated* `HashSet` marshals each struct element through Swift's `Set.insert`, whose `(Bool, @out)` tuple return Mono's JIT mishandles. Since SDK 0.19.3 the runtime routes that insert through a plain-C shim instead of a direct `CallConvSwift` P/Invoke. Both the empty and the populated form are exercised by this package's simulator test app, and the runtime's own suite covers the insert path on a physical device under NativeAOT. If you see this crash, you are on an older runtime.
+`QualityLevelKind` is `enum : int { Balanced, Fast, Accurate }`, renamed from Swift's `QualityLevel` because the instance property already uses that name.
 
 | Member | Type | |
 |---|---|---|
 | `IsSupported` / `IsAvailable` | `static bool` | hardware capability / current availability (camera permission, Stage-Manager-style restrictions) |
 | `SupportedTextRecognitionLanguages` | `static IReadOnlyList<string>` | |
-| `RecognizedDataTypes` | `IReadOnlySet<RecognizedDataType>` (get/set) | |
-| `QualityLevel` | `QualityLevelKind` (get/set) | |
-| `RecognizesMultipleItems`, `IsHighFrameRateTrackingEnabled`, `IsPinchToZoomEnabled`, `IsGuidanceEnabled`, `IsHighlightingEnabled` | `bool` (get/set) | mirror the constructor arguments |
+| `RecognizedDataTypes` | `IReadOnlySet<RecognizedDataType>` (get) | |
+| `QualityLevel` | `QualityLevelKind` (get) | |
+| `RecognizesMultipleItems`, `IsHighFrameRateTrackingEnabled`, `IsPinchToZoomEnabled`, `IsGuidanceEnabled`, `IsHighlightingEnabled` | `bool` (get) | mirror the constructor arguments |
 | `Delegate` | `IDataScannerViewControllerDelegate?` (get/set) | |
 | `OverlayContainerView` | `UIView` (get) | add your own overlays here |
 | `RegionOfInterest` | `CGRect?` (get/set) | restrict scanning to part of the frame |
@@ -361,7 +359,7 @@ public DataScannerViewController(
 | `GetCapturePhotoAsync(…)` | `Task<UIImage>` | still frame from the live scan |
 | `LoadView()`, `ViewDidLoad()`, `ViewWillAppear(bool)`, `ViewDidDisappear(bool)`, `RemoveFromParent()` | `void` | the overridden `UIViewController` hooks |
 
-`StartScanning` maps a Swift `throws` function; when the scanner can't run it raises `DataScannerViewController.ScanningUnavailable` (`enum : int { Unsupported = 0, CameraRestricted = 1 }`), which reaches you as a `SwiftException` whose message names the case:
+`StartScanning` maps a Swift `throws` function. When the scanner can't run, it raises `DataScannerViewController.ScanningUnavailable` (`enum : int { Unsupported, CameraRestricted }`), which reaches you as a `SwiftException` whose message names the case:
 
 ```csharp
 using Swift.Runtime;
@@ -424,7 +422,7 @@ static void Handle(RecognizedItem item)
 
 | Type | Members |
 |---|---|
-| `RecognizedItem` | `Tag` (`CaseTag { Text = 0, Barcode = 1 }`), `TryGetText(out Text)`, `TryGetBarcode(out Barcode)`, `Id` (`Guid`), `Bounds` (`BoundsInfo`), static `TextValue(Text)` / `BarcodeValue(Barcode)` |
+| `RecognizedItem` | `Tag` (`CaseTag { Text, Barcode }`), `TryGetText(out Text)`, `TryGetBarcode(out Barcode)`, `Id` (`Guid`), `Bounds` (`BoundsInfo`), static `TextValue(Text)` / `BarcodeValue(Barcode)` |
 | `RecognizedItem.Text` | `Id` (`Guid`), `Bounds`, `Transcript` (`string`), `Observation` (`Vision.VNRecognizedTextObservation`) |
 | `RecognizedItem.Barcode` | `Id` (`Guid`), `Bounds`, `PayloadStringValue` (`string?`), `Observation` (`Vision.VNBarcodeObservation`) |
 | `RecognizedItem.BoundsInfo` | `TopLeft`, `TopRight`, `BottomRight`, `BottomLeft` (all `CGPoint`) — Swift's `RecognizedItem.Bounds` |
@@ -457,8 +455,7 @@ A small number of members are declined by the generator and are **not callable**
 - **`ImageAnalyzer.analyze(_ pixelBuffer: CVPixelBuffer, orientation:configuration:)`** — skipped on every TFM (*"method signature contains unsupported placeholder type"*): `CoreVideo.CVPixelBuffer` has no projection. Convert the buffer to a `CGImage`/`CIImage` and use one of the five bound overloads.
 - **`ImageAnalysisInteraction.selectedRanges` / `ImageAnalysisOverlayView.selectedRanges`** — skipped (*"property type resolved to AnyType"*): Swift's `[Range<String.Index>]` has no C# projection. `SelectedText` / `SelectedAttributedText` give you the selected content itself; only the index ranges are unavailable.
 - **`ImageAnalysisOverlayView.supplementaryInterfaceContentInsets`** (macOS only) — skipped (*"framework type `Foundation.NSEdgeInsets` has no .NET binding"*). The UIKit interaction's `SupplementaryInterfaceContentInsets` (a `UIEdgeInsets`) **is** bound; only the AppKit one is missing.
-- **`ImageAnalysisInteraction` does not implement `IUIInteraction`.** Swift's `UIInteraction` conformance isn't in the generator's type database, so the interaction can't be handed to `UIView.AddInteraction` from C# — see the note in [Live Text on screen (iOS / Mac Catalyst)](#live-text-on-screen-ios--mac-catalyst). The same class of drop removes cosmetic conformances (`CustomStringConvertible`, `NSCoding`, the UIKit/AppKit responder protocols) from the generated types; those never had a usable C# projection anyway.
-- **Delegate requirements with non-blittable shapes can't be called *through a protocol-typed value*.** Members whose parameters or returns are `CGPoint`, `CGRect`, `NSMenu`, `NSEvent`, `UIView?`, `RecognizedItem`, or `[RecognizedItem]` are marked `[Obsolete(… SB0003)]` on the generated proxy class. This only affects invoking them on a Swift-supplied delegate value; it does **not** affect the direction you actually use — Swift calling *into* your C# implementation, for which reverse-dispatch thunks are emitted for every requirement on all three delegate protocols.
+- **Some delegate methods cannot be called from C# on a Swift-supplied delegate.** Members whose parameters or return types include `CGPoint`, `CGRect`, `NSMenu`, `NSEvent`, `UIView?`, `UIViewController?`, `ScanningUnavailable`, `RecognizedItem`, or `[RecognizedItem]` carry an `[Obsolete(… SB0003)]` warning when invoked through a delegate interface backed by Swift. This does **not** affect Swift calling into your C# delegate implementation, which works for every method on all three delegate interfaces.
 - **Delegate defaults throw.** Interface members that map a Swift protocol-extension default have a C# default body that throws `NotSupportedException`. Implement every callback you might receive.
 
 Everything else in the module is emitted: 122 of 124 members on iOS, 70 on Mac Catalyst, 80 on macOS (the counts include synthesized members such as the option-set operators).
@@ -480,7 +477,7 @@ using var analysis = await analyzer.AnalyzeAsync(image, config);
 - **Option-set statics allocate.** `ImageAnalyzer.AnalysisTypes.Text`, `InteractionTypes.Automatic`, etc. return disposable instances rather than cached singletons — `using var` them (or accept finalizer cleanup) rather than treating them as free constants.
 - **Delegates are held weakly.** `IDataScannerViewControllerDelegate` / `IImageAnalysisInteractionDelegate` / `IImageAnalysisOverlayViewDelegate` are assigned into Swift `weak` properties, so your application owns the implementation and the binding's wrapper lives exactly as long as it does. Keep the implementation alive yourself. Dropping it clears the Swift slot; a callback that still arrives afterwards (VisionKit holding the delegate elsewhere for work in flight) is degraded rather than fatal — a `void` requirement is dropped, a value-returning one hands Swift an empty or zero value — and `ProxyDegradation.ImplCollected` fires once per conformance so the silence is diagnosable.
 - **The recognized-item stream is a live producer.** `DataScannerViewController.RecognizedItems` starts native work when fetched; dispose it if you don't enumerate it, and don't enumerate the same fetch twice.
-- **Cancellation.** Every `*Async` member takes a trailing `CancellationToken` that cancels the in-flight Swift task.
+- **Cancellation.** Every `*Async` member takes a trailing `CancellationToken`. Canceling it asks the in-flight Swift task to cancel, and the `Task` reports what Swift actually did. Use `task.WaitAsync(token)` to stop waiting right away.
 
 ## Reference links
 
