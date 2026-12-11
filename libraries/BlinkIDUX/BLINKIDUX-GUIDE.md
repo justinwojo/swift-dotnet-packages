@@ -32,7 +32,7 @@ dotnet add package SwiftBindings.BlinkIDUX
 
 That is the only package you add. `SwiftBindings.BlinkIDUX` declares a NuGet dependency on **`SwiftBindings.BlinkID`**, so the core SDK — types like `BlinkIDSdkInfo`, `BlinkIDScanningResult`, `CameraFrame` — restores transitively and both native xcframeworks land in your app. See the core-SDK page: **[BlinkID](https://github.com/justinwojo/swift-dotnet-packages/wiki/BlinkID)**.
 
-> **Package version ≠ upstream version.** The NuGet version is independent of the pinned Microblink release: `SwiftBindings.BlinkIDUX 7.8.9` wraps upstream BlinkIDUX **7.8.0** (the extra patches are rebuilds against newer binding SDKs). Both sibling packages are released in lockstep at the same version.
+> **Package version ≠ upstream version.** The NuGet version is independent of the pinned Microblink release: `SwiftBindings.BlinkIDUX 7.8.10` wraps upstream BlinkIDUX **7.8.0** (the extra patches are rebuilds against newer binding SDKs). Both sibling packages are released in lockstep at the same version.
 
 ```csharp
 using BlinkID;

@@ -38,7 +38,7 @@ dotnet add package SwiftBindings.Facebook.Login
 dotnet add package SwiftBindings.Facebook.Share
 ```
 
-All five ship at the same version (`18.1.1.3`, built from upstream `18.1.1`) and must be kept in lockstep. Mixing versions across the five packages is not supported.
+All five ship at the same version (`18.1.1.4`, built from upstream `18.1.1`) and must be kept in lockstep. Mixing versions across the five packages is not supported.
 
 ## Requirements & install
 

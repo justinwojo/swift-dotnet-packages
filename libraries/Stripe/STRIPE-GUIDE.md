@@ -44,7 +44,7 @@ Every module of the Swift SDK is published as its own package. Start from the fl
 | `SwiftBindings.Stripe.CameraCore` | `StripeCameraCore` | Shared camera capture for CardScan/Identity. **Transitive** — no public C# API | — |
 | `SwiftBindings.Stripe.FinancialConnectionsLite` | `StripeFinancialConnectionsLite` | Lightweight bank-payment flow that PaymentSheet links against. **Transitive**, with no public C# API | — |
 
-**About the "transitive" rows.** `UICore`, `ThreeDS2`, `CameraCore`, and `FinancialConnectionsLite` are separate published NuGet packages rather than frameworks embedded inside their consumers, so a single copy of each xcframework is shared across sibling packages. You do not need to install them manually, because consuming packages declare them as NuGet dependencies and restore pulls them in automatically. For example, `SwiftBindings.Stripe.PaymentSheet 26.11.0.1` depends on `…ThreeDS2`, `…ApplePay`, `…Core`, `…FinancialConnectionsLite`, `…Payments`, `…PaymentsUI`, and `…UICore`, and `SwiftBindings.Stripe.Identity 26.11.0.1` depends on `…CameraCore`, `…Core`, and `…UICore` (all at `26.11.0.1`). Install a transitive package directly only if you need to call its APIs. `UICore`, `CameraCore`, and `FinancialConnectionsLite` expose no public C# API (`UICore` and `CameraCore` are `@_spi`-annotated upstream and excluded from the bindings).
+**About the "transitive" rows.** `UICore`, `ThreeDS2`, `CameraCore`, and `FinancialConnectionsLite` are separate published NuGet packages rather than frameworks embedded inside their consumers, so a single copy of each xcframework is shared across sibling packages. You do not need to install them manually, because consuming packages declare them as NuGet dependencies and restore pulls them in automatically. For example, `SwiftBindings.Stripe.PaymentSheet 26.11.0.2` depends on `…ThreeDS2`, `…ApplePay`, `…Core`, `…FinancialConnectionsLite`, `…Payments`, `…PaymentsUI`, and `…UICore`, and `SwiftBindings.Stripe.Identity 26.11.0.2` depends on `…CameraCore`, `…Core`, and `…UICore` (all at `26.11.0.2`). Install a transitive package directly only if you need to call its APIs. `UICore`, `CameraCore`, and `FinancialConnectionsLite` expose no public C# API (`UICore` and `CameraCore` are `@_spi`-annotated upstream and excluded from the bindings).
 
 ## Requirements and installation
 
@@ -487,7 +487,7 @@ if (StripeAPI.GetDeviceSupportsApplePay())
 
 ## Known limitations
 
-Checked against the generated bindings for Stripe 26.11.0 (packages 26.11.0.1, built with SDK 11.1.0). None of these are runtime crashes. They are APIs that cannot be called or implemented from C#.
+Checked against the generated bindings for Stripe 26.11.0 (packages 26.11.0.2, built with SDK 11.1.3). None of these are runtime crashes. They are APIs that cannot be called or implemented from C#.
 
 | Flow | Status | Cause |
 |---|---|---|

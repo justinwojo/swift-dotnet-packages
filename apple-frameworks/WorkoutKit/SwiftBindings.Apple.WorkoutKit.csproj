@@ -1,9 +1,9 @@
-<Project Sdk="SwiftBindings.Sdk/11.1.0">
+<Project Sdk="SwiftBindings.Sdk/11.1.3">
   <PropertyGroup>
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos);$(SwiftBindingsTfmMacos);$(SwiftBindingsTfmMaccatalyst)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.WorkoutKit</PackageId>
-    <Version>27.2.1</Version>
+    <Version>27.2.2</Version>
     <Description>Native Swift interop bindings for Apple WorkoutKit</Description>
     <PackageTags>$(CommonPackageTags);macos;maccatalyst;workoutkit;fitness;health</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

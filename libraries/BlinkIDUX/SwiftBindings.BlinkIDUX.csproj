@@ -1,4 +1,4 @@
-<Project Sdk="SwiftBindings.Sdk/11.1.0">
+<Project Sdk="SwiftBindings.Sdk/11.1.3">
 
   <PropertyGroup>
     <TargetFramework>$(SwiftBindingsTfmIos)</TargetFramework>
@@ -33,7 +33,7 @@
   <ItemGroup>
     <SwiftFrameworkDependency Include="../BlinkID/BlinkID.xcframework"
                               PackageId="SwiftBindings.BlinkID"
-                              PackageVersion="7.8.9" />
+                              PackageVersion="7.8.10" />
   </ItemGroup>
 
 </Project>

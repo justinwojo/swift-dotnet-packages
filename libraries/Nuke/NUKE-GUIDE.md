@@ -4,7 +4,7 @@
 
 Nuke's core model translates almost one-for-one: you build an `ImageRequest`, hand it to an `ImagePipeline`, and get a `UIImage` (or `NSImage` on macOS) back. Swift's `async/await` surfaces as `Task<T>` with `CancellationToken` support, so the loading path feels idiomatic in C#. The corners that don't translate cleanly — nested-type renames, the built-in processors, `OptionSet` flags — are covered explicitly below.
 
-This guide is written against `SwiftBindings.Nuke` 13.2.0.3, which binds **Nuke 13.2.0** and is built with **SwiftBindings.Sdk 11.1.0**.
+This guide is written against `SwiftBindings.Nuke` 13.2.0.4, which binds **Nuke 13.2.0** and is built with **SwiftBindings.Sdk 11.1.3**.
 
 ## Contents
 

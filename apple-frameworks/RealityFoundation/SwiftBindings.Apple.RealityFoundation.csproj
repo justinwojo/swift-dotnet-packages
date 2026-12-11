@@ -1,10 +1,10 @@
-<Project Sdk="SwiftBindings.Sdk/11.1.1">
+<Project Sdk="SwiftBindings.Sdk/11.1.3">
   <PropertyGroup>
     <!-- Override single-TFM default from Directory.Build.props -->
     <TargetFramework />
     <TargetFrameworks>$(SwiftBindingsTfmIos)</TargetFrameworks>
     <PackageId>SwiftBindings.Apple.RealityFoundation</PackageId>
-    <Version>27.2.1</Version>
+    <Version>27.2.2</Version>
     <Description>Native Swift interop bindings for Apple RealityFoundation</Description>
     <PackageTags>$(CommonPackageTags);realityfoundation;realitykit;ar;3d</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>

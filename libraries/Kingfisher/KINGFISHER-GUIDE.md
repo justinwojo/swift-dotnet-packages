@@ -422,7 +422,7 @@ catch (SwiftException<KingfisherError> ex) when (ex.Error is { IsTaskCancelled: 
 
 ## Known limitations
 
-Checked against the generated bindings in `SwiftBindings.Kingfisher` 8.12.0.3 (built with SwiftBindings SDK 11.1.0). The package's test app passes on the iOS Simulator and on a physical device with that build.
+Checked against the generated bindings in `SwiftBindings.Kingfisher` 8.12.0.4 (built with SwiftBindings SDK 11.1.3). The package's test app passes on the iOS Simulator with that build, and on a physical device with 8.12.0.3 (SDK 11.1.0).
 
 - **`imageView.kf.setImage(with:)` is not available.** The `KingfisherWrapper<Base>.SetImage(...)` overloads are emitted but marked `[Obsolete(... "SB0005")]` — their closure parameter shape isn't bridgeable from C#. Use `KF.Url(...).Set(imageView)` or `KingfisherManager.RetrieveImageAsync` + assign `imageView.Image`.
 - **The builder's progress callback is missing.** `KF.Builder.onProgress` is not bound. `OnSuccess` and `OnFailure` are. Use `RetrieveImageAsync` with a `progressBlock` when you need progress.
