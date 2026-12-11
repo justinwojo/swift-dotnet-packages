@@ -81,6 +81,9 @@ dotnet nuke ValidateDevice --library Nuke --aot --timeout 30
 
 # Pre-release matrix across every TFM each test csproj declares
 dotnet nuke RegressionValidate --version 0.9.0
+
+# Pre-release: a real `dotnet new maui` app that references every package staged in local-packages/
+dotnet nuke MauiConsume
 ```
 
 Test apps watch stdout for `TEST SUCCESS` and detect crashes automatically. Apple framework test apps are multi-TFM: `Tests.cs` holds shared methods, `Program.UIKit.cs` is the iOS/MacCatalyst/tvOS entrypoint, `Program.MacConsole.cs` is the macOS console entrypoint. To add a test, edit `Tests.cs` (or the third-party library's single `Program.cs`) — call your method from `RunLibraryTests()`, log via `TestLogger`, record via `TestResults.Pass()` / `.Fail()`.

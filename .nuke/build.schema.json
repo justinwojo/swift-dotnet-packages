@@ -42,6 +42,7 @@
         "ListChangedLibraries",
         "ListLibraries",
         "ListSims",
+        "MauiConsume",
         "MergePackages",
         "Pack",
         "PackAllPairings",
@@ -58,6 +59,7 @@
         "TestAppleVersionSplit",
         "TestCsprojRewriter",
         "TestHarness",
+        "TestMauiConsume",
         "TestPairingApplicability",
         "TestProjectRefInjection",
         "TestProjectRefRewriter",
@@ -267,6 +269,18 @@
         "Library": {
           "type": "string",
           "description": "Library name (matches libraries/<name>/)"
+        },
+        "MauiCells": {
+          "type": "string",
+          "description": "MauiConsume: comma-separated cells — ios-sim, ios-device, maccatalyst, android (default: all)"
+        },
+        "MauiPackages": {
+          "type": "string",
+          "description": "MauiConsume: packages the app references, \"Id=Version;Id2=Version2\" — from --consume-feed when it holds that version, else from nuget.org (default: every package of this repository staged in --consume-feed)"
+        },
+        "MauiVersion": {
+          "type": "string",
+          "description": "MauiConsume: Microsoft.Maui.Controls version (default: the installed maui workload's)"
         },
         "MaxInfraRetries": {
           "type": "integer",

@@ -82,6 +82,7 @@ All build/test/release orchestration runs through the Nuke harness at the repo r
 - `PublishRelease --packages-dir dir --nuget-api-key K` — push `.nupkg` files to nuget.org (parallelism=5, `--skip-duplicate`). Merged packages only: a package missing the copy of any pairing it exists on is refused.
 - `ReleaseWave --wave-spec "Lib=1.2.3,…" | --libraries A,B --auto-version | --all --auto-version` — run the **whole release pipeline locally** (build → pack → sim-validate → publish) for 1..N libraries in one process, dependency-ordered, bounded-parallel. **Dry run only** (it packs a single pairing; publishing goes through the merged-package path) — see "Local release waves" under Release Process.
 - `RegressionValidate --version V --apple-version A [--apple-bindings-version B] [--pairing <name|all>] [--filter X] [--platforms ios-sim,ios-device,macos,maccatalyst,tvos] [--allow-unavailable]` — pre-release matrix that builds + validates every package across every TFM its test csproj declares. Sim runs MonoJIT, device runs NativeAOT, macOS runs binaries directly, Mac Catalyst launches through LaunchServices with per-launch evidence, and tvOS runs on the tvOS Simulator (`ValidateTvOsFor`) whenever the host has a tvOS runtime installed. See "Two Apple version trains" below for the two Apple flags. A cell the host cannot provide (no tvOS runtime installed, no device on the OS the matrix wants) records `UNAVAIL` and **fails the run** — declared coverage that did not happen is not a pass. `--allow-unavailable` accepts those gaps deliberately; the run stays `complete=false` and the artifact records the opt-out. To *not* run a platform at all, leave it out of `--platforms`.
+- `MauiConsume [--consume-feed dir | --maui-packages "Id=V;…"] [--maui-cells ios-sim,ios-device,maccatalyst,android] [--maui-version V]` — pre-release gate with a consumer that is not ours: the installed maui workload's own `dotnet new maui` app, referencing every package of this repo staged in the feed (default `local-packages/`) at once. See "MAUI consumer gate" under Release Process.
 - `ListChangedLibraries [--base-sha S --head-sha S | --all] [--json]` — emit the CI matrix (newline-delimited or GHA `{"include":[...]}` JSON).
 - `ListSims` / `BootSim` / `ShutdownSim` — simulator fleet management.
 
@@ -335,6 +336,29 @@ done
 - **Dispatch builds from `origin/main` HEAD** (via `actions/checkout`), *not* the tag's commit. Any `library.json` bump must be committed and pushed to `main` **before** dispatching, or the build uses stale source. Tags are optional (git provenance only) on the dispatch path.
 - Each dispatched run is its own concurrency group, so the macOS-runner cap drains the queue rather than dropping runs; `run-name` renders `Release <Library>/<version>` so parallel runs stay distinguishable.
 - Recommended when the SDK delta is large: dispatch the whole set with `dry_run=true` first (build + pack + sim-test, no publish), confirm every run green, then re-dispatch with `dry_run=false`.
+
+### MAUI consumer gate (`MauiConsume`)
+
+Run it on the merged packages **before** publishing a wave, and whenever the `SwiftBindings.Sdk` pin moves. Our test apps reference only our own packages, but `SwiftBindings.Runtime`'s build targets run over *every* package an app references, so `RegressionValidate` and `ReleaseConsume` cannot see a failure another package triggers. Runtime 11.0.0–11.1.2 took `Microsoft.Maui.Core` for a malformed binding package and failed every MAUI app that used one of ours with `SWIFTBIND136`, while every lane here was green.
+
+```bash
+# Every package staged in the feed, in one app (the default feed is local-packages/)
+dotnet nuke MauiConsume --consume-feed <dir of merged nupkgs>
+
+# Negative control: published packages that carry the broken runtime must go red with SWIFTBIND136
+dotnet nuke MauiConsume --maui-packages "SwiftBindings.Nuke=13.2.0.3" --maui-cells ios-sim
+```
+
+| Cell | Build | Runs |
+|---|---|---|
+| `ios-sim` | Debug, `iossimulator-arm64` | on the simulator (`--device-udid`, or a booted one) |
+| `ios-device` | Release, `ios-arm64`, full AOT, unsigned | no |
+| `maccatalyst` | Debug, `maccatalyst-arm64`, the packages that ship for Catalyst | on this Mac |
+| `android` | Debug; must resolve no binding | no |
+
+A cell fails on a failed build, on any `SWIFTBIND136`, on a referenced package whose `SwiftBindings copy:` line for this pairing is missing (the build did not use that copy), and on a package that asks for a lower `SwiftBindings.Runtime` than the app resolved: another package raised it, so this run says nothing about an app that uses that package alone. A launch passes only when the app's first page loaded, every package answered (Swift type metadata, or an Objective-C class for ObjC-only packages) and no class was "implemented in both" of two images. Evidence lands in `artifacts/maui-consume/<runId>/` (the csproj, build logs, consoles, `result.json`).
+
+Needs the maui workload on the pairing's .NET SDK, and for `android` an Android SDK in `ANDROID_HOME`; a missing prerequisite fails with the command that installs it. It runs on the active pairing; packages that do not exist there (`MusicUnderstanding` on `net10-xcode26`) are left out with a warning, so cover them with `scripts/use-toolchain.sh net10-xcode27 -- dotnet nuke MauiConsume …`. The app is created outside the repo under `$TMPDIR`, with its own NuGet cache. The rules are covered by `TestMauiConsume` (part of `TestHarness`). `release.yml` does not run this gate: GitHub's runners would have to install the maui workload first.
 
 ### Inter-package publish order (dependents must go last)
 
