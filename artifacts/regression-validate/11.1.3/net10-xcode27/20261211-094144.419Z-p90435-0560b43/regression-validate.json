@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 3,
+  "version": "11.1.3",
+  "runId": "20261211-094144.419Z-p90435-0560b43",
+  "pairing": {
+    "name": "net10-xcode27",
+    "targetFramework": "net10.0",
+    "platformLabel": "27.2",
+    "sdkVersion": "10.0.404",
+    "xcodeVersion": "27.2",
+    "enginesRequired": [
+      "mono"
+    ],
+    "enginesPlanned": [
+      "mono"
+    ],
+    "enginesPassed": [
+      "mono"
+    ]
+  },
+  "timestamp": "2026-12-11T09:49:58.8193830Z",
+  "totalDurationSeconds": 86.774641,
+  "verdict": "PASS",
+  "complete": false,
+  "incompleteReasons": [
+    "--filter BlinkID restricts the matrix to a package subset",
+    "platform subset \u2014 not run: ios-device, ios-device-monoaot, macos, maccatalyst, tvos"
+  ],
+  "abortReason": null,
+  "allowUnavailable": false,
+  "deferCredentialQualification": true,
+  "exitCode": 0,
+  "counts": {
+    "planned": 1,
+    "recorded": 1,
+    "unreached": 0,
+    "pass": 1,
+    "fail": 0,
+    "buildOnly": 0,
+    "skip": 0,
+    "unavailable": 0,
+    "deferred": 0,
+    "notApplicable": 0
+  },
+  "notApplicable": [],
+  "deferredCells": [],
+  "unavailableCells": [],
+  "minOsGaps": [
+    {
+      "library": "BlinkID",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    }
+  ],
+  "failedCells": [],
+  "filter": "BlinkID",
+  "packages": [
+    "BlinkID"
+  ],
+  "platforms": [
+    "ios-sim"
+  ],
+  "platformsComplete": false,
+  "cellsPlanned": 1,
+  "inputs": {
+    "sdkVersion": "11.1.3",
+    "appleVersion": "27.2.1",
+    "appleBindingsVersion": "27.2.2",
+    "xcode": "Xcode 27.2 / Build version 27B52",
+    "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+    "dotnet": "10.0.404",
+    "gitSha": "0560b43",
+    "gitDirty": true,
+    "host": "runner",
+    "libraries": {
+      "BlinkID": {
+        "kind": "third-party",
+        "version": "7.8.0",
+        "mode": "zip"
+      }
+    }
+  },
+  "apiSurface": {
+    "snapshotDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net10-xcode27/20261211-094144.419Z-p90435-0560b43/api-surface",
+    "filesCollected": 2,
+    "baselineDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/api-surface",
+    "baselinePresent": false,
+    "gateEnabled": false,
+    "drift": []
+  },
+  "artifacts": {
+    "runDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net10-xcode27/20261211-094144.419Z-p90435-0560b43",
+    "cellLogs": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net10-xcode27/20261211-094144.419Z-p90435-0560b43/cells",
+    "matrix": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net10-xcode27/20261211-094144.419Z-p90435-0560b43/matrix.txt"
+  },
+  "cells": [
+    {
+      "library": "BlinkID",
+      "platform": "ios-sim",
+      "engine": "mono",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 86.7662611,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net10-xcode27/20261211-094144.419Z-p90435-0560b43/cells/BlinkID-ios-sim.log"
+    }
+  ]
+}

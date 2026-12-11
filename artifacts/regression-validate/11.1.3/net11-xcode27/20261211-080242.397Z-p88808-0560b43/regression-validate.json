@@ -1,0 +1,1653 @@
+{
+  "schemaVersion": 3,
+  "version": "11.1.3",
+  "runId": "20261211-080242.397Z-p88808-0560b43",
+  "pairing": {
+    "name": "net11-xcode27",
+    "targetFramework": "net11.0",
+    "platformLabel": "27.2",
+    "sdkVersion": "11.0.100",
+    "xcodeVersion": "27.2",
+    "enginesRequired": [
+      "coreclr-interpreter",
+      "coreclr-r2r"
+    ],
+    "enginesPlanned": [
+      "coreclr-interpreter",
+      "coreclr-r2r",
+      "coreclr-jit"
+    ],
+    "enginesPassed": [
+      "coreclr-interpreter",
+      "coreclr-r2r",
+      "coreclr-jit"
+    ]
+  },
+  "timestamp": "2026-12-11T09:31:29.2130220Z",
+  "totalDurationSeconds": 4842.592432,
+  "verdict": "PASS",
+  "complete": false,
+  "incompleteReasons": [
+    "platform subset \u2014 not run: ios-device, ios-device-coreclr"
+  ],
+  "abortReason": null,
+  "allowUnavailable": false,
+  "deferCredentialQualification": true,
+  "exitCode": 0,
+  "counts": {
+    "planned": 101,
+    "recorded": 101,
+    "unreached": 0,
+    "pass": 94,
+    "fail": 0,
+    "buildOnly": 0,
+    "skip": 0,
+    "unavailable": 0,
+    "deferred": 7,
+    "notApplicable": 0
+  },
+  "notApplicable": [],
+  "deferredCells": [
+    {
+      "library": "StoreKit2",
+      "platform": "ios-sim",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:36:00.537 SwiftBindings.Apple.StoreKit2.Tests[10898:38577171] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the ios same-device Sandbox readiness control cannot run"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "ios-sim-release",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:15:29.264 SwiftBindings.Apple.StoreKit2.Tests[58136:38876753] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the ios same-device Sandbox readiness control cannot run"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "macos",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: TEST UNQUALIFIED: offline suite passed (41 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for macos"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "maccatalyst",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:37:53.235 SwiftBindings.Apple.StoreKit2.Tests[12235:38586047] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for maccatalyst"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "maccatalyst-release",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:16:41.828 SwiftBindings.Apple.StoreKit2.Tests[59123:38882305] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for maccatalyst"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "tvos",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:38:41.663 SwiftBindings.Apple.StoreKit2.Tests[22579:38664583] TEST UNQUALIFIED: offline suite passed (38 passed, 1 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the tvos same-device Sandbox readiness control cannot run"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "tvos-release",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:17:36.132 SwiftBindings.Apple.StoreKit2.Tests[59726:38886090] TEST UNQUALIFIED: offline suite passed (39 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the tvos same-device Sandbox readiness control cannot run"
+    }
+  ],
+  "unavailableCells": [],
+  "minOsGaps": [
+    {
+      "library": "BlinkID",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "BlinkID",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "BlinkID",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "BlinkID",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Facebook",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Facebook",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Facebook",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Facebook",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Lottie",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Lottie",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Lottie",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Lottie",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "ios-sim",
+      "minimumOs": "16.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "macos",
+      "minimumOs": "14.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "maccatalyst",
+      "minimumOs": "16.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "tvos",
+      "minimumOs": "16.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Nuke",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Nuke",
+      "platform": "macos",
+      "minimumOs": "12.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Nuke",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "ios-sim",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "macos",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "maccatalyst",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "tvos",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "ios-sim",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "macos",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "maccatalyst",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "tvos",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "ios-sim",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "macos",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "maccatalyst",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "tvos",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "macos",
+      "minimumOs": "12.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "Stripe",
+      "platform": "ios-sim",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "Stripe",
+      "platform": "macos",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Stripe",
+      "platform": "maccatalyst",
+      "minimumOs": "15.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "Stripe",
+      "platform": "tvos",
+      "minimumOs": "15.0",
+      "availableOnHost": "27.2, 26.2"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "ios-sim",
+      "minimumOs": "17.0",
+      "availableOnHost": "27.2, 26.3.1, 26.2"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "macos",
+      "minimumOs": "14.0",
+      "availableOnHost": "26.7.2"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "maccatalyst",
+      "minimumOs": "17.0",
+      "availableOnHost": "26.7.2"
+    }
+  ],
+  "failedCells": [],
+  "filter": null,
+  "packages": [
+    "ActivityKit",
+    "BlinkID",
+    "BlinkIDUX",
+    "CryptoKit",
+    "Facebook",
+    "FamilyControls",
+    "Kingfisher",
+    "LiveCommunicationKit",
+    "Lottie",
+    "MapLibre",
+    "Mappedin",
+    "Matter",
+    "MatterSupport",
+    "MusicKit",
+    "MusicUnderstanding",
+    "Nuke",
+    "ProximityReader",
+    "RealityFoundation",
+    "RealityKit",
+    "RoomPlan",
+    "StoreKit2",
+    "Stripe",
+    "TipKit",
+    "Translation",
+    "VisionKit",
+    "WeatherKit",
+    "WorkoutKit"
+  ],
+  "platforms": [
+    "ios-sim",
+    "ios-sim-release",
+    "macos",
+    "maccatalyst",
+    "maccatalyst-release",
+    "tvos",
+    "tvos-release"
+  ],
+  "platformsComplete": false,
+  "cellsPlanned": 101,
+  "inputs": {
+    "sdkVersion": "11.1.3",
+    "appleVersion": "27.2.1",
+    "appleBindingsVersion": "27.2.2",
+    "xcode": "Xcode 27.2 / Build version 27B52",
+    "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+    "dotnet": "11.0.100",
+    "gitSha": "0560b43",
+    "gitDirty": true,
+    "host": "runner",
+    "libraries": {
+      "ActivityKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "BlinkID": {
+        "kind": "third-party",
+        "version": "7.8.0",
+        "mode": "zip"
+      },
+      "BlinkIDUX": {
+        "kind": "third-party",
+        "version": "7.8.0",
+        "mode": "zip"
+      },
+      "CryptoKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Facebook": {
+        "kind": "third-party",
+        "version": "18.1.1",
+        "mode": "binary"
+      },
+      "FamilyControls": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Kingfisher": {
+        "kind": "third-party",
+        "version": "8.12.0",
+        "mode": "source"
+      },
+      "LiveCommunicationKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Lottie": {
+        "kind": "third-party",
+        "version": "4.6.1",
+        "mode": "source"
+      },
+      "MapLibre": {
+        "kind": "third-party",
+        "version": "6.31.0",
+        "mode": "zip"
+      },
+      "Mappedin": {
+        "kind": "third-party",
+        "version": "6.9.0",
+        "mode": "zip"
+      },
+      "Matter": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "MatterSupport": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "MusicKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "MusicUnderstanding": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Nuke": {
+        "kind": "third-party",
+        "version": "13.2.0",
+        "mode": "source"
+      },
+      "ProximityReader": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "RealityFoundation": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "RealityKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "RoomPlan": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "StoreKit2": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Stripe": {
+        "kind": "third-party",
+        "version": "26.11.0",
+        "mode": "zip"
+      },
+      "TipKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "Translation": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "VisionKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "WeatherKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      },
+      "WorkoutKit": {
+        "kind": "apple-framework",
+        "version": "27.2.2",
+        "mode": null
+      }
+    }
+  },
+  "apiSurface": {
+    "snapshotDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/api-surface",
+    "filesCollected": 247,
+    "baselineDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/api-surface",
+    "baselinePresent": false,
+    "gateEnabled": false,
+    "drift": []
+  },
+  "artifacts": {
+    "runDir": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43",
+    "cellLogs": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells",
+    "matrix": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/matrix.txt"
+  },
+  "cells": [
+    {
+      "library": "ActivityKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 108.4974678,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ActivityKit-ios-sim.log"
+    },
+    {
+      "library": "ActivityKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 75.1757194,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ActivityKit-ios-sim-release.log"
+    },
+    {
+      "library": "BlinkID",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 154.5853563,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/BlinkID-ios-sim.log"
+    },
+    {
+      "library": "BlinkID",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 118.5322305,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/BlinkID-ios-sim-release.log"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 77.7579223,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/BlinkIDUX-ios-sim.log"
+    },
+    {
+      "library": "BlinkIDUX",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 113.5607115,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/BlinkIDUX-ios-sim-release.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 86.3561782,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-ios-sim.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 125.1383353,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-ios-sim-release.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 81.9251464,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-macos.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 88.0677171,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-maccatalyst.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 87.9105859,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-maccatalyst-release.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 104.4718083,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-tvos.log"
+    },
+    {
+      "library": "CryptoKit",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 137.9579607,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/CryptoKit-tvos-release.log"
+    },
+    {
+      "library": "Facebook",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 171.9034057,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Facebook-ios-sim.log"
+    },
+    {
+      "library": "Facebook",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 196.4583737,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Facebook-ios-sim-release.log"
+    },
+    {
+      "library": "FamilyControls",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 45.2812383,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/FamilyControls-ios-sim.log"
+    },
+    {
+      "library": "FamilyControls",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 97.5647278,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/FamilyControls-ios-sim-release.log"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 109.4953002,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Kingfisher-ios-sim.log"
+    },
+    {
+      "library": "Kingfisher",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 153.5096786,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Kingfisher-ios-sim-release.log"
+    },
+    {
+      "library": "LiveCommunicationKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 42.0910335,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/LiveCommunicationKit-ios-sim.log"
+    },
+    {
+      "library": "LiveCommunicationKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 82.536202,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/LiveCommunicationKit-ios-sim-release.log"
+    },
+    {
+      "library": "LiveCommunicationKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 40.140086,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/LiveCommunicationKit-macos.log"
+    },
+    {
+      "library": "LiveCommunicationKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 55.3943124,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/LiveCommunicationKit-maccatalyst.log"
+    },
+    {
+      "library": "LiveCommunicationKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 55.9316087,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/LiveCommunicationKit-maccatalyst-release.log"
+    },
+    {
+      "library": "Lottie",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 97.2563867,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Lottie-ios-sim.log"
+    },
+    {
+      "library": "Lottie",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 143.2087954,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Lottie-ios-sim-release.log"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 45.3505993,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MapLibre-ios-sim.log"
+    },
+    {
+      "library": "MapLibre",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 70.9658897,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MapLibre-ios-sim-release.log"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 224.4280268,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Mappedin-ios-sim.log"
+    },
+    {
+      "library": "Mappedin",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 215.7698848,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Mappedin-ios-sim-release.log"
+    },
+    {
+      "library": "Matter",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 62.5329196,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Matter-ios-sim.log"
+    },
+    {
+      "library": "Matter",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 77.8442964,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Matter-ios-sim-release.log"
+    },
+    {
+      "library": "Matter",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 74.6830004,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Matter-macos.log"
+    },
+    {
+      "library": "Matter",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 81.9276935,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Matter-maccatalyst.log"
+    },
+    {
+      "library": "Matter",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 37.1166187,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Matter-maccatalyst-release.log"
+    },
+    {
+      "library": "MatterSupport",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 39.4429705,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MatterSupport-ios-sim.log"
+    },
+    {
+      "library": "MatterSupport",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 87.6262632,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MatterSupport-ios-sim-release.log"
+    },
+    {
+      "library": "MatterSupport",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 41.7031152,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MatterSupport-macos.log"
+    },
+    {
+      "library": "MatterSupport",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 52.5453574,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MatterSupport-maccatalyst.log"
+    },
+    {
+      "library": "MatterSupport",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 51.3280979,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MatterSupport-maccatalyst-release.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 99.5581772,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-ios-sim.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 130.5145902,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-ios-sim-release.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 82.6607161,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-macos.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 96.8140517,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-maccatalyst.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 89.4779147,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-maccatalyst-release.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 100.3102957,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-tvos.log"
+    },
+    {
+      "library": "MusicKit",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 133.6358225,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicKit-tvos-release.log"
+    },
+    {
+      "library": "MusicUnderstanding",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 70.9368619,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicUnderstanding-ios-sim.log"
+    },
+    {
+      "library": "MusicUnderstanding",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 100.0400331,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicUnderstanding-ios-sim-release.log"
+    },
+    {
+      "library": "MusicUnderstanding",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 62.5615804,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicUnderstanding-tvos.log"
+    },
+    {
+      "library": "MusicUnderstanding",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 95.3247912,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/MusicUnderstanding-tvos-release.log"
+    },
+    {
+      "library": "Nuke",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 119.1908404,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Nuke-ios-sim.log"
+    },
+    {
+      "library": "Nuke",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 117.3009491,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Nuke-ios-sim-release.log"
+    },
+    {
+      "library": "Nuke",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 59.4292486,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Nuke-macos.log"
+    },
+    {
+      "library": "Nuke",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 76.9765507,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Nuke-tvos.log"
+    },
+    {
+      "library": "Nuke",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 121.1211414,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Nuke-tvos-release.log"
+    },
+    {
+      "library": "ProximityReader",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 160.461302,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ProximityReader-ios-sim.log"
+    },
+    {
+      "library": "ProximityReader",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 106.8278148,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ProximityReader-ios-sim-release.log"
+    },
+    {
+      "library": "ProximityReader",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 72.207068,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ProximityReader-maccatalyst.log"
+    },
+    {
+      "library": "ProximityReader",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 78.6519625,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/ProximityReader-maccatalyst-release.log"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 245.3867223,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RealityFoundation-ios-sim.log"
+    },
+    {
+      "library": "RealityFoundation",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 65.9086767,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RealityFoundation-ios-sim-release.log"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 59.2078358,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RealityKit-ios-sim.log"
+    },
+    {
+      "library": "RealityKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 91.7786187,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RealityKit-ios-sim-release.log"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 76.2028076,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RoomPlan-ios-sim.log"
+    },
+    {
+      "library": "RoomPlan",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 87.689059,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/RoomPlan-ios-sim-release.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:36:00.537 SwiftBindings.Apple.StoreKit2.Tests[10898:38577171] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the ios same-device Sandbox readiness control cannot run",
+      "durationSeconds": 72.8441677,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-ios-sim.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:15:29.264 SwiftBindings.Apple.StoreKit2.Tests[58136:38876753] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the ios same-device Sandbox readiness control cannot run",
+      "durationSeconds": 110.3209201,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-ios-sim-release.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: TEST UNQUALIFIED: offline suite passed (41 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for macos",
+      "durationSeconds": 65.2431963,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-macos.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:37:53.235 SwiftBindings.Apple.StoreKit2.Tests[12235:38586047] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for maccatalyst",
+      "durationSeconds": 78.7441856,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-maccatalyst.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:16:41.828 SwiftBindings.Apple.StoreKit2.Tests[59123:38882305] TEST UNQUALIFIED: offline suite passed (44 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, and no command-line Sandbox readiness control exists for maccatalyst",
+      "durationSeconds": 72.4486412,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-maccatalyst-release.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 02:38:41.663 SwiftBindings.Apple.StoreKit2.Tests[22579:38664583] TEST UNQUALIFIED: offline suite passed (38 passed, 1 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the tvos same-device Sandbox readiness control cannot run",
+      "durationSeconds": 99.444798,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-tvos.log"
+    },
+    {
+      "library": "StoreKit2",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "DEFERRED",
+      "reason": "CREDENTIAL QUALIFICATION DEFERRED \u2014 every check this cell could run passed; the live section was not run: 2026-12-11 03:17:36.132 SwiftBindings.Apple.StoreKit2.Tests[59726:38886090] TEST UNQUALIFIED: offline suite passed (39 passed, 0 skipped); StoreKit Sandbox live qualification not run (4 checks: AppTransaction.shared verified this app on Sandbox, Transaction.currentEntitlements terminates with verified Sandbox transactions, Transaction.all terminates with verified Sandbox transactions, Product.products(for:) returns the exact configured Sandbox product) because --storekit-sandbox-product-id was not provided; lane: STOREKIT_SANDBOX_PRODUCT_ID (or --storekit-sandbox-product-id) is not configured, so the tvos same-device Sandbox readiness control cannot run",
+      "durationSeconds": 109.264052,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/StoreKit2-tvos-release.log"
+    },
+    {
+      "library": "Stripe",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 323.0623655,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Stripe-ios-sim.log"
+    },
+    {
+      "library": "Stripe",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 351.1843261,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Stripe-ios-sim-release.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 89.0148758,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-ios-sim.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 110.44958,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-ios-sim-release.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 63.2122755,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-macos.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 73.8955934,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-maccatalyst.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 82.405143,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-maccatalyst-release.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 78.27464,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-tvos.log"
+    },
+    {
+      "library": "TipKit",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 132.9893134,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/TipKit-tvos-release.log"
+    },
+    {
+      "library": "Translation",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 84.7030203,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Translation-ios-sim.log"
+    },
+    {
+      "library": "Translation",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 83.6210458,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/Translation-ios-sim-release.log"
+    },
+    {
+      "library": "VisionKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 62.2009185,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/VisionKit-ios-sim.log"
+    },
+    {
+      "library": "VisionKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 94.5903377,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/VisionKit-ios-sim-release.log"
+    },
+    {
+      "library": "VisionKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 46.2420413,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/VisionKit-macos.log"
+    },
+    {
+      "library": "VisionKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 53.0515607,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/VisionKit-maccatalyst.log"
+    },
+    {
+      "library": "VisionKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 50.2756849,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/VisionKit-maccatalyst-release.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 61.087561,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-ios-sim.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 86.711719,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-ios-sim-release.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 56.5254807,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-macos.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 71.6778629,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-maccatalyst.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 62.0497475,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-maccatalyst-release.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "tvos",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 75.1146698,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-tvos.log"
+    },
+    {
+      "library": "WeatherKit",
+      "platform": "tvos-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 106.6209465,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WeatherKit-tvos-release.log"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "ios-sim",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 58.5065817,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WorkoutKit-ios-sim.log"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "ios-sim-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 96.9435506,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WorkoutKit-ios-sim-release.log"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "macos",
+      "engine": "coreclr-jit",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 43.3137718,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WorkoutKit-macos.log"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "maccatalyst",
+      "engine": "coreclr-interpreter",
+      "configuration": "Debug",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 57.9991462,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WorkoutKit-maccatalyst.log"
+    },
+    {
+      "library": "WorkoutKit",
+      "platform": "maccatalyst-release",
+      "engine": "coreclr-r2r",
+      "configuration": "Release",
+      "result": "PASS",
+      "reason": null,
+      "durationSeconds": 49.0818917,
+      "log": "/Users/wojo/wb-worktrees/swift-dotnet-packages/republish\u002Bsdk-11.1.3/artifacts/regression-validate/11.1.3/net11-xcode27/20261211-080242.397Z-p88808-0560b43/cells/WorkoutKit-maccatalyst-release.log"
+    }
+  ]
+}
